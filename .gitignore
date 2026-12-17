@@ -1,0 +1,9 @@
+node_modules/
+.runtime/
+.local/
+dist/
+.DS_Store
+*.log
+.env*
+gift-relay.zip
+gift-relay.html

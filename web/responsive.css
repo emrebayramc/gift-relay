@@ -1,0 +1,102 @@
+@media (max-width:1120px){
+  .wrap{width:95%}
+  .workspace{grid-template-columns:minmax(0,1fr) 330px;gap:16px}
+  .nav nav{gap:20px}
+  .metrics>div{padding-left:9%}
+  .row,.bar,.inside{padding-inline:15px}
+  .item{gap:6px;font-size:14px}
+  .toy{width:32px;height:32px}
+  .proposed>.lucide{left:-22px}
+  .row{grid-template-columns:13% 38% minmax(0,1fr) 38px}
+  .row>.item{padding-right:22px}
+  .filters button{padding:0 8px}
+  h3{font-size:23px}
+}
+@media (max-width:900px){
+  .wrap{width:92%}
+  .workspace{display:flex;flex-direction:column;align-items:stretch}
+  .review{order:-1;position:static}
+  .review .inside:has(.outcome){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+  .review .inside>*{grid-column:1}
+  .review .inside .outcome{grid-area:1/2/5/3;margin:0;border:0;padding:0}
+  .review .inside .actions{grid-column:2;grid-row:5;margin:0}
+  .review .inside .rerun{margin:0 auto}
+  .delta,.receiptLink{margin-top:0;padding-top:5px}
+  .nav nav{gap:16px}
+  .nav nav svg,.house>svg:first-child{display:none}
+  .brand{font-size:23px}
+  .metrics>div{gap:8px;padding-left:12px}
+  .metrics>div>div{font-size:12px}
+  .medallion{width:36px;height:36px}
+  .medallion svg{width:19px}
+  .stack{width:80px}
+  h1{font-size:34px}
+  .title{padding:24px 0;gap:10px}
+  .metrics b{font-size:23px}
+  .metrics small{font-size:16px}
+  .metrics{margin-bottom:18px;padding:15px 0}
+}
+@media (max-width:720px){
+  .nav{flex-wrap:wrap;height:auto;padding-top:10px}
+  .nav nav{order:3;width:100%;height:48px;justify-content:space-between;gap:4px}
+  .nav nav svg,.house>svg:first-child{display:block}
+  .nav nav button,.house{font-size:13px;gap:5px}
+  .house{max-width:43%}
+  .stack{display:none}
+  .title{flex-wrap:wrap;padding:18px 0}
+  .title .commands{gap:6px}
+  .commands button{padding:0 10px;min-height:38px;font-size:13px}
+  h1{font-size:29px}
+  .metrics{grid-template-columns:repeat(2,1fr);gap:16px 0}
+  .metrics>div:nth-child(3){padding:0;border:none}
+  .metrics>div{gap:10px}
+  .metrics>div>div{font-size:13px}
+  .review .inside:has(.outcome){display:block}
+  .review .inside .outcome{padding-top:16px;border-top:1px dashed #ccd8cf;margin-top:16px}
+  .review .inside .actions{margin-top:16px}
+  .review .inside .rerun{margin:8px auto -8px}
+  .delta,.receiptLink{margin-top:10px}
+  .bar{min-height:56px;gap:4px}
+  .inside{padding:16px}
+  .board .bar{flex-wrap:wrap;padding-block:10px}
+  .board .filters{order:3;width:100%;margin:4px 0}
+  .filters button{flex:1;white-space:nowrap}
+  .row{grid-template-columns:16% 32% minmax(0,1fr) 32px;gap:5px;padding:9px 10px;min-height:64px}
+  .head{font-size:10px;min-height:38px}
+  .row .toy{width:30px;height:30px}
+  .row .item{display:grid;font-size:13px;gap:5px;padding-right:4px}
+  .proposed>.lucide{position:static}
+  .proposed{gap:3px}
+  .muted{font-size:13px}
+  .tag{font-size:12px;padding-right:5px;padding-left:13px}
+  .stock{grid-template-columns:minmax(0,1fr) 14% 22% 50px;padding:12px;gap:4px;font-size:13px}
+  .stock button{width:50px;font-size:13px}
+  .stock .item{font-size:13px}
+  .move{gap:6px;font-size:13px}
+}
+@media (max-width:520px){
+  .stack{display:block;margin-left:auto}
+  .commands{width:100%}
+  .commands button{flex:1}
+  .sheet{grid-template-columns:1fr}
+  .actions button{padding:0 11px}
+}
+@media (max-width:365px){
+  .nav nav svg,.house>svg:first-child,.proposed>.lucide{display:none}
+  .metrics .medallion{display:none}
+  .filters button{padding:0 4px;font-size:12px}
+  .row .item,.row .muted{font-size:12px}
+  .stock .toy{display:none}
+  .bar h2{font-size:17px}
+}
+@media print {
+  @page{margin:14mm}
+  body:has(dialog[open]),:root{background:white;overflow:visible}
+  #root>:not(dialog),dialog .bar,dialog button.full{display:none}
+  dialog[open]{position:static;width:100%;max-width:none;height:auto;max-height:none;box-shadow:none;border:none;overflow:visible}
+  dialog::backdrop{background:white}
+  dialog .inside{padding:0}
+  .sheet{display:block}
+  .labelCard{display:inline-block;vertical-align:top;width:47%;margin:1%;min-height:45mm}
+  .labelCard .item{font-size:17px}
+}

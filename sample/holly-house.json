@@ -1,0 +1,34 @@
+{
+  "name": "Holly House",
+  "gifts": [
+    {"id":"G01","name":"Telescope"},
+    {"id":"G02","name":"Instant camera"},
+    {"id":"G03","name":"Paint set"},
+    {"id":"G04","name":"Ukulele"},
+    {"id":"G05","name":"Rainbow kite"},
+    {"id":"G06","name":"Headphones"},
+    {"id":"G07","name":"Train set"},
+    {"id":"G08","name":"Skateboard"},
+    {"id":"G09","name":"Building blocks"},
+    {"id":"G10","name":"Soccer ball"},
+    {"id":"G11","name":"Storybook"},
+    {"id":"G12","name":"Puzzle"},
+    {"id":"G13","name":"Keyboard"},
+    {"id":"G14","name":"Sketchbook"}
+  ],
+  "tags": [
+    {"id":"T01","wishes":["G01","G02","G06"],"assigned":"G01"},
+    {"id":"T02","wishes":["G02","G03"],"assigned":"G02"},
+    {"id":"T03","wishes":["G03","G04"],"assigned":"G03"},
+    {"id":"T04","wishes":["G04","G05"],"assigned":"G04"},
+    {"id":"T05","wishes":["G06","G14"],"assigned":"G06","wrapped":true},
+    {"id":"T06","wishes":["G07","G09"],"assigned":"G07"},
+    {"id":"T07","wishes":["G08","G10"],"assigned":"G08","wrapped":true},
+    {"id":"T08","wishes":["G09","G11"],"assigned":"G09"},
+    {"id":"T09","wishes":["G10","G08"],"assigned":"G10"},
+    {"id":"T10","wishes":["G11","G12"],"assigned":"G11","wrapped":true},
+    {"id":"T11","wishes":["G12","G14"],"assigned":"G12"},
+    {"id":"T12","wishes":["G13","G06"],"assigned":"G13","wrapped":true}
+  ],
+  "missing": []
+}

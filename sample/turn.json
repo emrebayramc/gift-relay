@@ -1,0 +1,154 @@
+{
+  "note": "The telescope donor just cancelled. The paint set is still coming. Can we cover everyone?",
+  "model": "qwen3:4b-instruct",
+  "delta": {
+    "lost": [
+      "G01"
+    ],
+    "back": []
+  },
+  "events": [
+    {
+      "name": "relay_stock",
+      "params": {},
+      "result": {
+        "stock": [
+          [
+            "G01",
+            "Telescope",
+            "in stock"
+          ],
+          [
+            "G02",
+            "Instant camera",
+            "in stock"
+          ],
+          [
+            "G03",
+            "Paint set",
+            "in stock"
+          ],
+          [
+            "G04",
+            "Ukulele",
+            "in stock"
+          ],
+          [
+            "G05",
+            "Rainbow kite",
+            "in stock"
+          ],
+          [
+            "G06",
+            "Headphones",
+            "wrapped"
+          ],
+          [
+            "G07",
+            "Train set",
+            "in stock"
+          ],
+          [
+            "G08",
+            "Skateboard",
+            "wrapped"
+          ],
+          [
+            "G09",
+            "Building blocks",
+            "in stock"
+          ],
+          [
+            "G10",
+            "Soccer ball",
+            "in stock"
+          ],
+          [
+            "G11",
+            "Storybook",
+            "wrapped"
+          ],
+          [
+            "G12",
+            "Puzzle",
+            "in stock"
+          ],
+          [
+            "G13",
+            "Keyboard",
+            "wrapped"
+          ],
+          [
+            "G14",
+            "Sketchbook",
+            "in stock"
+          ]
+        ],
+        "next": "Call relay_solve with ONLY IDs whose availability changed."
+      },
+      "at": 1797516351058
+    },
+    {
+      "name": "relay_solve",
+      "params": {
+        "back": [
+          "G03"
+        ],
+        "lost": [
+          "G01"
+        ]
+      },
+      "result": {
+        "error": "Gift G03 is not missing."
+      },
+      "at": 1797516353565
+    },
+    {
+      "name": "relay_solve",
+      "params": {
+        "back": [],
+        "lost": [
+          "G01"
+        ]
+      },
+      "result": {
+        "matched": 12,
+        "total": 12,
+        "changes": [
+          {
+            "tag": "T01",
+            "from": "G01",
+            "to": "G02"
+          },
+          {
+            "tag": "T02",
+            "from": "G02",
+            "to": "G03"
+          },
+          {
+            "tag": "T03",
+            "from": "G03",
+            "to": "G04"
+          },
+          {
+            "tag": "T04",
+            "from": "G04",
+            "to": "G05"
+          }
+        ],
+        "shortage": null,
+        "next": "Call relay_stage now for human review."
+      },
+      "at": 1797516356330
+    },
+    {
+      "name": "relay_stage",
+      "params": {},
+      "result": {
+        "staged": true,
+        "next": "Done. Reply with one short sentence. No more calls."
+      },
+      "at": 1797516357634
+    }
+  ]
+}

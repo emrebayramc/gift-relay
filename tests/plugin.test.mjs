@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import plugin from '../plugin/index.mjs';
+import sample from '../sample/holly-house.json' with { type: 'json' };
+
+test('tools require inspection, invalidate bad drafts and cannot commit', async t => {
+  const runDir = mkdtempSync(join(tmpdir(), 'relay-test-'));
+  t.after(() => rmSync(runDir, { recursive: true }));
+  const file = name => join(runDir, name);
+  writeFileSync(file('input.json'), JSON.stringify(sample));
+  const tools = {};
+  plugin.register({ pluginConfig: { runDir }, registerTool(tool) { tools[tool.name] = tool; } });
+  assert.deepEqual(Object.keys(tools), ['relay_stock', 'relay_solve', 'relay_stage']);
+  const call = async (name, params = {}) => (await tools[name].execute('test', params)).details;
+  const delta = { lost: ['G01'], back: [] };
+  assert.match((await call('relay_solve', delta)).error, /first/);
+  assert.match((await call('relay_stage')).error, /first/);
+  const {stock} = await call('relay_stock');
+  assert.equal(stock.length, 14);
+  assert.equal(stock[5][2], 'wrapped');
+  assert.equal((await call('relay_solve', delta)).matched, 12);
+  assert.match((await call('relay_solve', { ...delta, back: ['G03'] })).error, /not missing/);
+  assert.match((await call('relay_stage')).error, /first/);
+  assert.ok(!existsSync(file('staged.json')));
+  assert.match((await call('relay_solve', { lost: ['G06'], back: [] })).error, /locked/);
+  await call('relay_solve', delta);
+  assert.ok((await call('relay_stage')).staged);
+  assert.match((await call('relay_stage')).error, /Already staged/);
+  assert.deepEqual(JSON.parse(readFileSync(file('staged.json'))), delta);
+  assert.deepEqual(JSON.parse(readFileSync(file('input.json'))), sample);
+});
