@@ -2,7 +2,17 @@
 
 An OpenClaw plugin and local matching desk for volunteer gift drives. A donor backs out. Which wish tags have to change? Can everyone still get something they asked for?
 
-**[Try the interactive replay](https://emrebayramc.github.io/gift-relay/)** · **[Watch the 62-second demo](https://emrebayramc.github.io/gift-relay/entry/gift-relay.mp4)** · **[Inspect the live tool calls](entry/live-turn.json)**
+**[Try the interactive replay](https://emrebayramc.github.io/gift-relay/)** · **[Watch the 62-second demo](https://emrebayramc.github.io/gift-relay/entry/gift-relay.mp4)** · **[Try by hand](https://emrebayramc.github.io/gift-relay/?trial=1)** · **[200-tag drive](https://emrebayramc.github.io/gift-relay/?drive=200)**
+
+## One van, twelve cancellations
+
+In the [Winter Hall replay](https://emrebayramc.github.io/gift-relay/?drive=200), OpenClaw identified all 12 missing units among 212 gifts. Direct replacements left 12 tags empty. Reassigning 33 gifts left only two empty, without touching any of the 40 wrapped gifts. **Find minimum returns** identifies one way to cover both: recover ukulele G018 and keyboard G097. No single return could close two gaps. [Tool calls](sample/winter-turn.json) · [Shortage proof](sample/winter-shortage.json)
+
+In [50 additional synthetic drives](bench/RESULTS.md), Gift Relay covered **9,919 of 10,000 tags**, 429 more than direct replacement. It required **23.5% fewer new labels** than a preference-first reshuffle with the same coverage, at the cost of 247 fewer first choices. These are solver comparisons, not volunteer time savings. The timer lets you attempt the same rearrangement locally, without sending or saving your score.
+
+The [100-note benchmark](bench/RESULTS.md) tests a different question. The revised local agent staged 61 of 80 actionable notes exactly, submitted two incorrect drafts for review and left 17 unstaged. It proposed no changes on 20 controls. **Edit stock** corrects a draft and retains the original tool history. A human must still check every ID.
+
+[Read the original DEV entry](https://dev.to/emre_bayram_520e100eb3fd3/one-donor-cancelled-openclaw-found-four-swaps-that-saved-a-wish-ehd). The video documents the initial release. The larger drive, manual trial, recovery requests and benchmarks were added after publication.
 
 ![The four proposed swaps on the matching desk](entry/desk.png)
 
@@ -26,7 +36,7 @@ An interesting second test: without approving the sample, use **New update > Sto
 ## How it works
 
 - [The launcher](scripts/agent.mjs) starts a fresh `openclaw agent --local` session with project-scoped configuration and only three allowed tools. Ollama serves the model locally. There is no gateway or shell tool. The model interprets the note, looks up stock, chooses a delta, sees validation errors, and requests review.
-- [The native plugin](plugin/index.mjs) registers `relay_stock`, `relay_solve`, and `relay_stage`. Its input is a copy. An invalid simulation clears the prior draft. The agent cannot approve a plan. The browser recomputes it, including any user holds, and alone stores approvals. The agent does not see recipient names or other unrecognized JSON fields.
+- [The native plugin](plugin/index.mjs) registers `relay_stock`, `relay_solve`, and `relay_stage`. Its input is a copy. The lookup now returns items referenced by ID, a unique name or a unique name token. Unreferenced units, empty changes and some uncertain phrases are rejected. These checks cannot distinguish every withdrawal from a confirmation. An invalid simulation clears the prior draft. The agent cannot approve a plan. The browser recomputes it, including any user holds, and alone stores approvals. It drops unrecognized JSON fields.
 - [The solver](plugin/match.mjs) removes wrapped and held assignments, models each eligible gift as one column and adds a dummy gap option for every open tag. The Hungarian algorithm first maximizes coverage, then minimizes disturbed existing assignments, then minimizes the sum of zero-based wish ranks. Gaps and disruptions have progressively larger costs than every possible improvement to lower priorities combined. A listed alternative is acceptable, not necessarily the first choice.
 - When a gap remains, an alternating search from all unmatched tags finds a set of tags with fewer available choices than members. Following each available gift to its current owner also explains why a direct swap won't help. Restoring any missing unit on that frontier creates a path to one more match. Nothing is bought or sent.
 
@@ -43,7 +53,7 @@ Use **Holly House > Import JSON**. Start with [the sample](sample/holly-house.js
 }
 ```
 
-One ID per physical unit. Each tag lists only acceptable units in preference order. Use `null` for an unmatched tag. Only an assigned gift can be wrapped. `missing` contains unavailable IDs, never assigned ones. Use 1-200 gifts and 1-200 tags; IDs must be unique in each list, using uppercase letters, digits, hyphens or underscores (maximum 12 characters, starting with a letter or digit). Names are at most 50 characters. Use IDs in notes if two items share a name. For large catalogs or ambiguous notes use **Stock** to select exact IDs.
+One ID per physical unit. Each tag lists only acceptable units in preference order. Use `null` for an unmatched tag. Only an assigned gift can be wrapped. `missing` contains unavailable IDs, never assigned ones. Use 1-250 gifts and 1-200 tags; IDs must be unique in each list, using uppercase letters, digits, hyphens or underscores (maximum 12 characters, starting with a letter or digit). Names are at most 50 characters. Use IDs in notes if two items share a name. For large catalogs or ambiguous notes use **Stock** to select exact IDs.
 
 The desk is single-operator, not a multi-user database. Browser storage holds the current drive, pending plan, and up to 40 recent actions. Export the approved drive before replacing it. Local run data, including prompts, inputs, diagnostic logs and agent state, remains in `.local/turn-*` on the computer. Keep `.local`, `.runtime` and `node_modules` private. This is not an OS sandbox. A valid model interpretation can still be wrong; review the cancelled and returned IDs before approval. The optional NVIDIA track is not claimed.
 
@@ -53,15 +63,21 @@ The desk is single-operator, not a multi-user database. Browser storage holds th
 
 ```sh
 npm test
+npm run verify:bench
 npx playwright install chromium
-# Keep npm start running on the default port for these two:
+npm run build
+npm run verify:trial
+# Keep npm start running on the same port for these:
 npm run verify:ui
+node scripts/check-live.mjs
 npm run film
 ```
 
-The film command also requires `ffmpeg` and `ffprobe`, the local model, and a successful live run. It replaces the demo, screenshot, and [live receipts](entry/live-turn.json). It trims startup idle time, adds captions and synthesizes bell tones. `node scripts/cover.mjs` renders the cover from the built desk. `node scripts/capture.mjs` refreshes the separate [replay](sample/turn.json); rebuild afterward. Local models can take different paths. The checked-in replay records one rejected solve followed by a successful one.
+The film command also requires `ffmpeg` and `ffprobe`, the local model, and a successful live run. It replaces the demo, screenshot, and [live receipts](entry/live-turn.json). It trims startup idle time, adds captions and synthesizes bell tones. `node scripts/cover.mjs` renders the cover from the built desk. The original [12-tag replay](sample/turn.json) and film remain from v1.0.0. The revised lookup exposes fewer stock entries, so fresh tool calls will differ.
 
-Six tests include 500 seeded small drives checked against independent exhaustive enumeration. Browser checks exercise proposal, shortage, release, approval, reload, label selection, stock changes, activity, import and wrap status at five viewport widths. These are local checks on mock data, not measured field outcomes.
+To reproduce the solver checks, run `node bench/batch.mjs` and `node bench/scale.mjs`. They replace the recorded drive comparisons and machine-specific solver timings. `node bench/large-turn.mjs` refreshes the 200-tag replay from a successful live turn. `node bench/run.mjs 3` runs or resumes 100 fresh OpenClaw sessions with three workers; it can take tens of minutes. Run `node bench/report.mjs PATH --write` with its printed JSONL path to replace the revised evidence. `npm run verify:bench` checks the published report without rerunning a model.
+
+Tests include 500 seeded small drives checked against independent exhaustive enumeration. Browser checks exercise proposal, shortage, correction, release, approval, reload, label selection, stock changes, activity, import, the manual trial and wrap status at five viewport widths. These are local checks on mock data, not measured field outcomes.
 
 ## Credits
 

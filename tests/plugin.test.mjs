@@ -11,6 +11,7 @@ test('tools require inspection, invalidate bad drafts and cannot commit', async 
   t.after(() => rmSync(runDir, { recursive: true }));
   const file = name => join(runDir, name);
   writeFileSync(file('input.json'), JSON.stringify(sample));
+  writeFileSync(file('note.json'), JSON.stringify('The telescope is cancelled, paint set confirmed. Headphones wrapped.'));
   const tools = {};
   plugin.register({ pluginConfig: { runDir }, registerTool(tool) { tools[tool.name] = tool; } });
   assert.deepEqual(Object.keys(tools), ['relay_stock', 'relay_solve', 'relay_stage']);
@@ -19,8 +20,10 @@ test('tools require inspection, invalidate bad drafts and cannot commit', async 
   assert.match((await call('relay_solve', delta)).error, /first/);
   assert.match((await call('relay_stage')).error, /first/);
   const {stock} = await call('relay_stock');
-  assert.equal(stock.length, 14);
-  assert.equal(stock[5][2], 'wrapped');
+  assert.deepEqual(stock.map(row=>row[0]), ['G01','G03','G06']);
+  assert.equal(stock[2][2], 'wrapped');
+  assert.match((await call('relay_solve',{lost:['G09'],back:[]})).error,/not clearly/);
+  assert.match((await call('relay_solve',{lost:[],back:[]})).error,/No stock changes/);
   assert.equal((await call('relay_solve', delta)).matched, 12);
   assert.match((await call('relay_solve', { ...delta, back: ['G03'] })).error, /not missing/);
   assert.match((await call('relay_stage')).error, /first/);

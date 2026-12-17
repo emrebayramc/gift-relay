@@ -17,7 +17,7 @@ createServer(async (req, res) => {
     res.end(JSON.stringify({ error }));
   };
   if (req.headers.host !== host) return fail(403, 'Use the local address.');
-  if (req.method === 'GET' && req.url === '/') {
+  if (req.method === 'GET' && req.url.split('?',1)[0] === '/') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return res.end(page);
   }

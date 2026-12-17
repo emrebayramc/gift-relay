@@ -1,9 +1,40 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Bot, Check, Download, Gift, LockKeyhole, Printer, RotateCcw, Upload, X } from 'lucide-react';
+import { ArrowRight, Bot, Check, Copy, Download, Gift, LockKeyhole, Printer, RotateCcw, Upload, X } from 'lucide-react';
 import { Receipts, Item } from './desk.jsx';
 import sample from '../sample/holly-house.json';
 import turn from '../sample/turn.json';
+import winterTurn from '../sample/winter-replay.mjs';
+import { winterHall } from '../sample/winter-hall.mjs';
 import { validate } from '../plugin/match.mjs';
+import { rescue } from './recovery.mjs';
+
+export function Recovery({proposal, hold, gifts, close}) {
+  const [{ back, possible }] = useState(() => rescue(proposal,hold));
+  const n = back.length;
+  const [copied,setCopied] = useState(false);
+  const message = `Can we recover these donations for ${proposal.drive.name}?\n` +
+    back.map(id=>`${id}: ${gifts[id].name}`).join('\n') +
+    `\nThis would cover ${n} more ${n === 1 ? 'wish' : 'wishes'}. Please confirm each unit ID.`;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+      document.querySelector('.request').select();
+    }
+  }
+  return <Modal title="Minimum returns" close={close}>
+    <h3>{possible} of {proposal.drive.tags.length} possible</h3>
+    {n ? <>
+      <p>{n} {n === 1 ? 'return is' : 'returns are'} enough. Each gift covers at most one more tag, so fewer cannot reach {possible}.</p>
+      <label className="field">Coordinator request<textarea className="request" readOnly value={message}/></label>
+      <p className="quiet">What-if only. No stock changed or message sent.</p>
+      <button className="primary full" onClick={copy}>{copied ? <Check/> : <Copy/>}{copied ? 'Copied' : 'Copy request'}</button>
+    </> : <p>No missing unit can increase coverage while these locks stay in place.</p>}
+    {possible < proposal.drive.tags.length && <p className="warning">{proposal.drive.tags.length - possible} tags would still need another solution.</p>}
+  </Modal>;
+}
 
 export function Modal({ title, close, children }) {
   const ref = useRef(null);
@@ -45,14 +76,19 @@ async function ask(drive, note, show) {
   throw Error('Local connection closed before staging.');
 }
 
-export function Update({ drive, draft, preselect, stage, close }) {
+export function Update({ drive, draft, preselect, stage, close, large, correction, hold }) {
   const [ready, setReady] = useState(null);
   const [busy, setBusy] = useState(false);
   const [events, setEvents] = useState([]);
-  const isSample = JSON.stringify(drive) === JSON.stringify(validate(sample));
-  const [mode, setMode] = useState(preselect ? 'Stock' : 'OpenClaw');
-  const [note, setNote] = useState(isSample ? turn.note : '');
-  const [selected, setSelected] = useState(preselect ? [preselect] : []);
+  const replay = large ? winterTurn : turn;
+  const [isSample] = useState(() => JSON.stringify(drive) === JSON.stringify(validate(large ? winterHall().drive : sample)));
+  const [mode, setMode] = useState(preselect || correction ? 'Stock' : 'OpenClaw');
+  const [note, setNote] = useState(isSample ? replay.note : '');
+  const [selected, setSelected] = useState(correction ? [...draft.delta.lost,...draft.delta.back] : preselect ? [preselect] : []);
+  const [choices] = useState(()=> {
+    const start = new Set(selected);
+    return [...drive.gifts].sort((a,b)=>Number(start.has(b.id))-Number(start.has(a.id)));
+  });
   const [error, setError] = useState('');
   useEffect(() => {
     if (location.hostname !== '127.0.0.1') return setReady(false);
@@ -67,28 +103,29 @@ export function Update({ drive, draft, preselect, stage, close }) {
       else {
         const lost = selected.filter(id => !drive.missing.includes(id));
         const back = selected.filter(id => drive.missing.includes(id));
-        stage({ source: 'Manual', events: [], delta: { lost, back } });
+        if (correction) stage({ ...draft, source:'Corrected', delta:{lost,back} }, hold);
+        else stage({ source: 'Manual', events: [], delta: { lost, back } });
       }
     } catch (e) {
       setError(e.message);
     } finally { setBusy(false); }
   };
-  return <Modal title="New update" close={busy ? null : close}>
-    <div className="filters">
+  return <Modal title={correction ? 'Edit stock changes' : 'New update'} close={busy ? null : close}>
+    {correction ? draft.note && <blockquote>{draft.note}</blockquote> : <div className="filters">
       {['OpenClaw', 'Stock'].map(f => <button key={f} disabled={busy} aria-pressed={mode === f}
         onClick={() => { setMode(f); setError(''); setEvents([]); }}>{f}</button>)}
-    </div>
+    </div>}
     {mode === 'OpenClaw' ? <>
       <label className="field">Coordinator note
         <textarea disabled={busy} maxLength={500} value={note} placeholder="G02 is no longer coming."
           onChange={e => setNote(e.target.value)}/>
       </label>
       <div className="quiet">{ready ? `Local Ollama / ${turn.model}` : ready === null ? 'Checking local model...' : 'Local model offline. Stock selection is available.'}</div>
-      {isSample && !ready && <button className="secondary full" onClick={() => stage({ ...turn, source: 'Sample replay' })}>Load recorded sample</button>}
+      {isSample && !ready && <button className="secondary full" onClick={() => stage({ ...replay, source: 'Sample replay' })}>Load recorded sample</button>}
       <Receipts events={events} busy={busy}/>
     </> : <div className="choices">
-      {drive.gifts.map(g => {
-        const wrapped = drive.tags.some(t => t.wrapped && t.assigned === g.id);
+      {choices.map(g => {
+        const wrapped = drive.tags.some(t => (t.wrapped || (correction && hold.includes(t.id))) && t.assigned === g.id);
         return <label key={g.id}>
           <input type="checkbox" disabled={wrapped} checked={selected.includes(g.id)}
             onChange={e => setSelected(e.target.checked ? [...selected, g.id] : selected.filter(id => id !== g.id))}/>
@@ -96,7 +133,7 @@ export function Update({ drive, draft, preselect, stage, close }) {
         </label>;
       })}
     </div>}
-    {draft && !busy && <p className="muted">A new draft replaces the current proposal.</p>}
+    {draft && !busy && !correction && <p className="muted">A new draft replaces the current proposal.</p>}
     {error && <p role="alert" className="warning">{error}</p>}
     <button className="primary full" onClick={run} disabled={busy || mode === 'OpenClaw' && (!ready || !note.trim()) || mode === 'Stock' && !selected.length && drive.tags.every(t => t.assigned)}>
       {mode === 'OpenClaw' ? <><Bot/>Run OpenClaw</> : <><Gift/>Calculate matches</>}

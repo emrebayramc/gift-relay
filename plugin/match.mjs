@@ -4,8 +4,8 @@ function check(ok, message) {
   if (!ok) throw new Error(message);
 }
 
-function ids(rows, kind) {
-  check(Array.isArray(rows) && rows.length > 0 && rows.length <= 200, `Supply 1-200 ${kind}.`);
+function ids(rows, kind, limit) {
+  check(Array.isArray(rows) && rows.length > 0 && rows.length <= limit, `Supply 1-${limit} ${kind}.`);
   const set = new Set();
   for (const item of rows) {
     check(typeof item?.id === 'string' && /^[A-Z0-9][A-Z0-9_-]{0,11}$/.test(item.id),
@@ -25,9 +25,9 @@ function label(value) {
 // Keep only fields the desk needs. Never pass through extra donor/recipient columns.
 export function validate(input) {
   const name = label(input?.name);
-  const giftIds = ids(input.gifts, 'gifts');
+  const giftIds = ids(input.gifts, 'gifts', 250);
   const gifts = input.gifts.map(g => ({ id: g.id, name: label(g.name) }));
-  ids(input.tags, 'tags');
+  ids(input.tags, 'tags', 200);
   const missing = input.missing ?? [];
   check(Array.isArray(missing) && missing.every(id => giftIds.has(id)) &&
     new Set(missing).size === missing.length, 'Invalid missing stock.');

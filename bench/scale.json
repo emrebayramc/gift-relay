@@ -1,0 +1,67 @@
+{
+  "note": "The van with these twelve donations is cancelled: G018, G026, G059, G072, G082, G097, G109, G118, G122, G143, G156, G199. All other units are confirmed. Can you cover as many tags as possible?",
+  "tags": 200,
+  "gifts": 212,
+  "wrapped": 40,
+  "scores": {
+    "direct": {
+      "matches": 188,
+      "first": 121,
+      "reprints": 0,
+      "displaced": 12
+    },
+    "ranked": {
+      "matches": 198,
+      "first": 112,
+      "reprints": 38,
+      "displaced": 40
+    },
+    "relay": {
+      "matches": 198,
+      "first": 114,
+      "reprints": 33,
+      "displaced": 35
+    }
+  },
+  "solver": {
+    "model": "Apple M4 Pro",
+    "node": "v22.23.2",
+    "warmups": 3,
+    "rounds": 31,
+    "ms": [
+      158.91,
+      161.72,
+      156.26,
+      151.27,
+      154.26,
+      154.74,
+      157.73,
+      155.94,
+      154.67,
+      151.44,
+      151.89,
+      152.19,
+      154.5,
+      157.59,
+      161.62,
+      157.07,
+      154.99,
+      154.91,
+      158.26,
+      157.26,
+      157.59,
+      158.16,
+      158.12,
+      155.67,
+      156.42,
+      155.47,
+      160.94,
+      155.57,
+      158.4,
+      153.27,
+      156.53
+    ],
+    "median": 156.26,
+    "p95": 161.62
+  }
+}

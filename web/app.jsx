@@ -1,19 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Boxes, ChevronDown, History, House, LayoutGrid, Plus, Printer, RotateCcw } from 'lucide-react';
+import { Boxes, ChevronDown, History, House, LayoutGrid, Plus, Printer, RotateCcw, Timer, Tags } from 'lucide-react';
 import { Ribbon, Stack } from './art.jsx';
 import { Board, Complete, Item, Metrics, Receipts, Review } from './desk.jsx';
-import { Approval, Changes, DriveDialog, Modal, Print, TagDialog, Update } from './dialogs.jsx';
+import { Approval, Changes, DriveDialog, Modal, Print, Recovery, TagDialog, Update } from './dialogs.jsx';
 import { plan, validate } from '../plugin/match.mjs';
+import { Trial, Comparison, trialUrl } from './trial.jsx';
+import { winterHall } from '../sample/winter-hall.mjs';
+import winterTurn from '../sample/winter-replay.mjs';
 import sample from '../sample/holly-house.json';
 import turn from '../sample/turn.json';
 import './style.css';
 import './responsive.css';
 
-const key = 'gift-relay-desk-v1';
+const params = new URLSearchParams(location.search);
+const large = params.get('drive') === '200';
+const key = large ? 'gift-relay-winter-v1' : 'gift-relay-desk-v1';
 const views = { 'Matching desk': LayoutGrid, Inventory: Boxes, Activity: History };
 const desk = Object.keys(views)[0];
-const fresh = () => ({ drive: validate(sample), draft: { ...turn, source: 'Sample replay' }, hold: [], log: [] });
+function fresh() {
+  const drive = large ? winterHall().drive : sample;
+  const draft = { ...(large ? winterTurn : turn), source:'Sample replay' };
+  return { drive: validate(drive), draft, hold: [], log: [], sample:true };
+}
 
 function stored() {
   const data = localStorage.getItem(key);
@@ -74,7 +83,7 @@ function App() {
   const [stale, setStale] = useState(false);
   const [error, setError] = useState('');
   const { drive, draft, hold, log } = state;
-  const proposal = draft ? plan(drive, { ...draft.delta, hold }) : null;
+  const proposal = useMemo(() => draft ? plan(drive, { ...draft.delta, hold }) : null,[drive,draft,hold]);
   const gifts = Object.fromEntries(drive.gifts.map(g => [g.id, g]));
   const close = () => setDialog(null);
   const update = id => setDialog({ type: 'update', id });
@@ -99,12 +108,12 @@ function App() {
     close();
     setView(desk);
   }
-  function stage(record) {
+  function stage(record, locks = []) {
     if (record.model && !record.delta.lost.length && !record.delta.back.length && drive.tags.every(t => t.assigned)) {
       throw Error('OpenClaw found no stock change. Check the gift ID or select the item in Stock.');
     }
-    plan(drive, record.delta);
-    save({ draft: record, hold: [] });
+    plan(drive, { ...record.delta, hold:locks });
+    save({ draft: record, hold:locks });
   }
   function commit(next, entry) {
     save({ drive: validate(next), draft: null, hold: [], log: [{ ...entry, at: Date.now() }, ...log].slice(0, 40) });
@@ -117,7 +126,12 @@ function App() {
     <Nav view={view} setView={setView} drive={drive} manage={() => setDialog({ type: 'drive' })}/>
     <main className="wrap">
       <div className="title">
-        <h1>{view}</h1><Stack/>
+        <div><h1>{view}</h1>
+          {view === desk && state.sample !== false && <div className="deskLinks">
+            <a href={trialUrl(large,true)}><Timer size={15}/>Try by hand</a>
+            <a href={trialUrl(!large,false)}><Tags size={15}/>{large ? '12-tag drive' : '200-tag drive'}</a>
+          </div>}
+        </div><Stack/>
         <div className="commands">
           <button className="secondary" disabled={!drive.tags.some(t => t.assigned)} onClick={() => print(drive.tags.map(t => t.id))}
             title="Print approved tags"><Printer/>Print tags</button>
@@ -131,7 +145,9 @@ function App() {
           <Board key={draft ? 'review' : 'current'} {...{ drive, gifts, draft, proposal, hold }}
             toggleHold={id => save({ hold: hold.includes(id) ? hold.filter(h => h !== id) : [...hold, id] })}
             openTag={tag => setDialog({ type: 'tag', tag })}/>
-          {draft ? <Review {...{ draft, proposal, gifts, hold }} clearHolds={() => save({ hold: [] })}
+          {draft ? <Review {...{ draft, proposal, gifts, hold }} compare={() => setDialog({type:'compare'})} clearHolds={() => save({ hold: [] })}
+            recover={() => setDialog({type:'recover'})}
+            editStock={() => setDialog({type:'update',correction:true})}
             discard={() => save({ draft: null, hold: [] })} approve={() => setDialog({ type: 'approve' })}
             receipt={() => receipt(draft)} release={() => update()}/> :
             <Complete last={log[0]} drive={drive} update={() => update()} print={print} showActivity={() => setView('Activity')}/>}
@@ -143,8 +159,12 @@ function App() {
       <button className="primary full" onClick={() => location.reload()}><RotateCcw/>Reload drive</button>
     </Modal> : <>
       {dialog?.type === 'drive' && <DriveDialog drive={drive} close={close}
-        replace={d => save(d.sample ? fresh() : { ...fresh(), draft: null, drive: d.drive })}/>}
-      {dialog?.type === 'update' && <Update {...{ drive, draft, stage, close }} preselect={dialog.id}/>}
+        replace={d => save(d.sample ? fresh() : { drive:d.drive, draft:null, sample:false, hold:[], log:[] })}/>}
+      {dialog?.type === 'compare' && <Modal close={close} title="Compare plans">
+        <Comparison {...{ drive, draft, hold, proposal }}/>
+      </Modal>}
+      {dialog?.type === 'recover' && <Recovery {...{ proposal, hold, gifts, close }}/> }
+      {dialog?.type === 'update' && <Update {...{ drive, draft, stage, close, large, hold }} preselect={dialog.id} correction={dialog.correction}/>}
       {dialog?.type === 'tag' && <TagDialog {...{ draft, gifts, close }} tag={dialog.tag} toggle={() => wrap(dialog.tag)}/>}
       {dialog?.type === 'receipt' && <Modal close={close} title="OpenClaw tool calls">
         <div className="quiet">{dialog.record.source} / {dialog.record.model}</div>
@@ -156,4 +176,4 @@ function App() {
     </>}
   </>;
 }
-createRoot(document.getElementById('root')).render(<App/>);
+createRoot(document.getElementById('root')).render(params.get('trial') === '1' ? <Trial large={large}/> : <App/>);

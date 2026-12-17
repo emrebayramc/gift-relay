@@ -6,7 +6,7 @@ import { inventory, notes } from './notes.mjs';
 const jobs = Number(process.argv[2] ?? 1);
 if (![1,2,3,4].includes(jobs)) throw Error('Set concurrency to 1, 2, 3 or 4.');
 const fingerprint = createHash('sha256');
-for (const path of ['scripts/agent.mjs','plugin/index.mjs','plugin/match.mjs','sample/holly-house.json',
+for (const path of ['scripts/agent.mjs','plugin/index.mjs','plugin/match.mjs','plugin/evidence.mjs','sample/holly-house.json',
   'bench/notes.mjs','bench/run.mjs','package-lock.json']) fingerprint.update(readFileSync(path));
 const version = fingerprint.digest('hex').slice(0,16);
 mkdirSync('.local', {recursive:true});

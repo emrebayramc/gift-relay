@@ -17,7 +17,7 @@ try {
       [...document.querySelectorAll('body, .row, .item, h1, button, .proposed, .metrics, .review, dialog[open]')]
         .filter(el => el.clientWidth && el.scrollWidth - el.clientWidth > 1)
         .map(el => [el.className, el.textContent])), [], `${width} overflow`);
-    await page.goto(width === 320 ? new URL('../dist/index.html', import.meta.url).href : 'http://127.0.0.1:4187');
+    await page.goto(width === 320 ? new URL('../dist/index.html', import.meta.url).href : `http://127.0.0.1:${Number(process.env.PORT || 4187)}`);
     await page.waitForSelector('.review');
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: `.local/desk-${width}.png` });

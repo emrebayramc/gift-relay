@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
-const url = 'http://127.0.0.1:4187';
+const url = `http://127.0.0.1:${Number(process.env.PORT || 4187)}`;
 const viewport = { width: 1440, height: 900 };
 const folder = resolve('.local', `film-${Date.now()}`);
 mkdirSync(folder, { recursive: true });
