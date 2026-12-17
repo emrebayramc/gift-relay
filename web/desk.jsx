@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowRight, Bot, Check, ChevronDown, CircleAlert, CircleCheck, Gift, LockKeyhole,
-  PackageCheck, Pin, PinOff, Play, Printer, Search, Tags, Undo2, X, ChartNoAxesColumn, Pencil
+  PackageCheck, Pin, PinOff, Play, Printer, Search, Tags, Undo2, X, ChartNoAxesColumn, Pencil, ShieldCheck
 } from 'lucide-react';
 import { Toy } from './art.jsx';
 
@@ -85,6 +85,7 @@ function eventLabel({ name, result }) {
   if (result.error) return result.error;
   if (name === 'relay_stock') return result.total ? `${result.stock.length} references in ${result.total} units` : `Checked ${result.stock.length} gifts`;
   if (name === 'relay_solve') return `Matched ${result.matched} of ${result.total} tags`;
+  if (result.receipt) return `Draft saved. Approval write: ${result.receipt.denied}`;
   return 'Staged for review';
 }
 
@@ -118,7 +119,7 @@ function Deficit({ shortage, gifts, drive, recover }) {
   </div>;
 }
 
-export function Review({ draft, proposal, gifts, hold, discard, approve, receipt, release, clearHolds, compare, recover, editStock }) {
+export function Review({ draft, proposal, gifts, hold, discard, approve, receipt, release, clearHolds, compare, recover, editStock, proof }) {
   const { changes, matched, direct, shortage, drive } = proposal;
   const { note, events, delta, source } = draft;
   const total = drive.tags.length;
@@ -142,6 +143,9 @@ export function Review({ draft, proposal, gifts, hold, discard, approve, receipt
         </button>}
         <button className="receiptLink" onClick={editStock}><Pencil size={15}/>Edit stock</button>
       </div>
+      {draft.proof && <button className="boundary" onClick={proof}>
+        <ShieldCheck size={18}/>{hold.length || source === 'Corrected' ? 'Original OpenShell receipt' : 'OpenShell receipt'}<ArrowRight size={15}/>
+      </button>}
       <div className="outcome" aria-live="polite">
         <span className="label">{hold.length ? 'What if?' : 'Proposed plan'}</span>
         <h3>{matched === total ? `All ${total} wishes covered` : `${matched} of ${total} wishes covered`}</h3>

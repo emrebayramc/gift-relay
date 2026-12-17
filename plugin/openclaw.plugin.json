@@ -9,6 +9,6 @@
     "type": "object",
     "required": ["runDir"],
     "additionalProperties": false,
-    "properties": { "runDir": { "type": "string" } }
+    "properties": { "runDir": { "type": "string" }, "openShell": { "type": "boolean" } }
   }
 }

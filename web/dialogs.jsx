@@ -3,7 +3,6 @@ import { ArrowRight, Bot, Check, Copy, Download, Gift, LockKeyhole, Printer, Rot
 import { Receipts, Item } from './desk.jsx';
 import sample from '../sample/holly-house.json';
 import turn from '../sample/turn.json';
-import winterTurn from '../sample/winter-replay.mjs';
 import { winterHall } from '../sample/winter-hall.mjs';
 import { validate } from '../plugin/match.mjs';
 import { rescue } from './recovery.mjs';
@@ -51,9 +50,9 @@ export function Modal({ title, close, children }) {
   </dialog>;
 }
 
-async function ask(drive, note, show) {
+async function ask(drive, note, show, openShell) {
   const response = await fetch('/api/turn', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ drive, note }) });
+    body: JSON.stringify({ drive, note, openShell }) });
   if (!response.ok) throw Error((await response.json()).error);
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   const events = [];
@@ -70,17 +69,20 @@ async function ask(drive, note, show) {
         events.push(part.event);
         show([...events]);
       }
-      if (part.delta) return { source: 'Live run', events, note, delta: part.delta, model: part.model };
+      if (part.delta) {
+        if (openShell && !part.proof?.readback) throw Error('Missing OpenShell receipt. No plan loaded.');
+        return { source: 'Live run', events, note, delta:part.delta, model:part.model, proof:part.proof };
+      }
     }
   }
   throw Error('Local connection closed before staging.');
 }
 
-export function Update({ drive, draft, preselect, stage, close, large, correction, hold }) {
+export function Update({ drive, draft, preselect, stage, close, large, correction, hold, replay, protectedDemo }) {
   const [ready, setReady] = useState(null);
+  const [openShell,setOpenShell] = useState(false);
   const [busy, setBusy] = useState(false);
   const [events, setEvents] = useState([]);
-  const replay = large ? winterTurn : turn;
   const [isSample] = useState(() => JSON.stringify(drive) === JSON.stringify(validate(large ? winterHall().drive : sample)));
   const [mode, setMode] = useState(preselect || correction ? 'Stock' : 'OpenClaw');
   const [note, setNote] = useState(isSample ? replay.note : '');
@@ -92,14 +94,17 @@ export function Update({ drive, draft, preselect, stage, close, large, correctio
   const [error, setError] = useState('');
   useEffect(() => {
     if (location.hostname !== '127.0.0.1') return setReady(false);
-    fetch('/api/model').then(r => r.json()).then(r => setReady(r.ready)).catch(() => setReady(false));
+    fetch('/api/model').then(r => r.json()).then(r => {
+      setOpenShell(Boolean(r.openShell));
+      setReady(r.ready && (!protectedDemo || r.openShell));
+    }).catch(() => setReady(false));
   }, []);
   const run = async () => {
     setError('');
     setEvents([]);
     setBusy(true);
     try {
-      if (mode === 'OpenClaw') stage(await ask(drive, note, setEvents));
+      if (mode === 'OpenClaw') stage(await ask(drive, note, setEvents,openShell));
       else {
         const lost = selected.filter(id => !drive.missing.includes(id));
         const back = selected.filter(id => drive.missing.includes(id));
@@ -120,7 +125,9 @@ export function Update({ drive, draft, preselect, stage, close, large, correctio
         <textarea disabled={busy} maxLength={500} value={note} placeholder="G02 is no longer coming."
           onChange={e => setNote(e.target.value)}/>
       </label>
-      <div className="quiet">{ready ? `Local Ollama / ${turn.model}` : ready === null ? 'Checking local model...' : 'Local model offline. Stock selection is available.'}</div>
+      <div className="quiet">{ready ? `Local Ollama / ${turn.model}` : ready === null ? 'Checking local model...' :
+        protectedDemo ? 'Live OpenShell session unavailable. Stock selection is available.' : 'Local model offline. Stock selection is available.'}</div>
+      {openShell && <div className="quiet"><LockKeyhole size={15}/>Tool execution: NVIDIA OpenShell MicroVM</div>}
       {isSample && !ready && <button className="secondary full" onClick={() => stage({ ...replay, source: 'Sample replay' })}>Load recorded sample</button>}
       <Receipts events={events} busy={busy}/>
     </> : <div className="choices">

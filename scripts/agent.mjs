@@ -12,7 +12,7 @@ const tools = ['relay_stock', 'relay_solve', 'relay_stage'];
 export const model = 'qwen3:4b-instruct';
 export const example = 'The telescope donor just cancelled. The paint set is still coming. Can we cover everyone?';
 
-function config(runDir) {
+function config(runDir,openShell) {
   return {
     agents: { defaults: {
       model: { primary: `ollama/${model}` }, contextInjection: 'never', skipBootstrap: true,
@@ -28,21 +28,24 @@ function config(runDir) {
     plugins: {
       allow: ['ollama', 'gift-relay'],
       load: { paths: [join(root, 'plugin')] },
-      entries: { 'gift-relay': { enabled: true, config: { runDir } }, ollama: { enabled: true } }
+      entries: { 'gift-relay': { enabled: true, config: { runDir, openShell } }, ollama: { enabled: true } }
     }
   };
 }
 
-export async function runAgent(input, note, progress = () => {}) {
+export async function runAgent(input, note, progress = () => {}, openShell = process.env.RELAY_OPENSHELL === '1') {
   const drive = validate(input);
   const base = join(root, '.local');
   mkdirSync(base, { recursive: true, mode: 0o700 });
   const dir = mkdtempSync(join(base, 'turn-'));
   const path = file => join(dir, file);
   mkdirSync(path('work'));
-  writeFileSync(path('config.json'), JSON.stringify(config(dir)));
-  writeFileSync(path('input.json'), JSON.stringify(drive));
-  writeFileSync(path('note.json'), JSON.stringify(note));
+  writeFileSync(path('config.json'), JSON.stringify(config(dir,openShell)));
+  const guest = openShell && await (await import('../openshell/bridge.mjs')).connect(dir,drive,note);
+  if (!openShell) {
+    writeFileSync(path('input.json'), JSON.stringify(drive));
+    writeFileSync(path('note.json'), JSON.stringify(note));
+  }
   const prompt = `Process one stock update. Always call relay_stock first for the inventory references in this note.
 Determine which gifts change status. A withdrawal or unusable unit goes in lost. A recovery of a missing unit goes in back. Confirmed, unchanged, wrapped or merely mentioned gifts belong in neither list. Ignore the superseded part of a correction.
 If there are no changes or the note is uncertain, stop and ask for clarification. Otherwise call relay_solve exactly once with both arrays; use [] for an unused array. If relay_solve rejects, correct the IDs or stop for clarification.
@@ -73,10 +76,14 @@ Coordinator note: ${JSON.stringify(note)}`;
   const exit = await new Promise((res, rej) => {
     proc.on('error', rej);
     proc.on('close', res);
-  }).finally(() => clearInterval(timer));
+  }).finally(() => {
+    clearInterval(timer);
+    if (guest) guest.close();
+  });
   collect();
   writeFileSync(path('output.log'), out + '\n' + err);
-  if (exit !== 0 || !existsSync(path('staged.json'))) {
+  const staged = openShell ? events.some(e=>e.name === 'relay_stage' && e.result.staged) : existsSync(path('staged.json'));
+  if (exit !== 0 || !staged) {
     console.error('Agent diagnostics:', path('output.log'));
     const last = events.at(-1);
     const error = Error(last?.result.error || (exit === 0
@@ -85,11 +92,12 @@ Coordinator note: ${JSON.stringify(note)}`;
     error.code = exit === 0 ? 'NOT_STAGED' : 'TURN_FAILED';
     throw error;
   }
-  const delta = JSON.parse(readFileSync(path('staged.json'), 'utf8'));
-  return { delta, events, result: plan(drive, delta) };
+  const verified = openShell ? guest.finish() : {delta:JSON.parse(readFileSync(path('staged.json'), 'utf8'))};
+  return { ...verified, events, result: plan(drive, verified.delta) };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const turn = await runAgent(sample, process.argv.slice(2).join(' ') || example, console.log);
+  if (turn.proof) console.log('OpenShell receipt:',turn.proof);
   console.log('Draft only:', turn.delta, `${turn.result.matched}/${sample.tags.length} covered`);
 }

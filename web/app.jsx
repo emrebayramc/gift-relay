@@ -6,21 +6,25 @@ import { Board, Complete, Item, Metrics, Receipts, Review } from './desk.jsx';
 import { Approval, Changes, DriveDialog, Modal, Print, Recovery, TagDialog, Update } from './dialogs.jsx';
 import { plan, validate } from '../plugin/match.mjs';
 import { Trial, Comparison, trialUrl } from './trial.jsx';
+import { Boundary } from './boundary.jsx';
 import { winterHall } from '../sample/winter-hall.mjs';
 import winterTurn from '../sample/winter-replay.mjs';
 import sample from '../sample/holly-house.json';
 import turn from '../sample/turn.json';
+import protectedTurn from '../entry/openshell-turn.json';
 import './style.css';
 import './responsive.css';
 
 const params = new URLSearchParams(location.search);
 const large = params.get('drive') === '200';
-const key = large ? 'gift-relay-winter-v1' : 'gift-relay-desk-v1';
+const protectedDemo = !large && params.get('openshell') === '1';
+const replay = protectedDemo ? protectedTurn : large ? winterTurn : turn;
+const key = protectedDemo ? 'gift-relay-openshell-v1' : large ? 'gift-relay-winter-v1' : 'gift-relay-desk-v1';
 const views = { 'Matching desk': LayoutGrid, Inventory: Boxes, Activity: History };
 const desk = Object.keys(views)[0];
 function fresh() {
   const drive = large ? winterHall().drive : sample;
-  const draft = { ...(large ? winterTurn : turn), source:'Sample replay' };
+  const draft = { ...replay, source:'Sample replay' };
   return { drive: validate(drive), draft, hold: [], log: [], sample:true };
 }
 
@@ -149,7 +153,7 @@ function App() {
             recover={() => setDialog({type:'recover'})}
             editStock={() => setDialog({type:'update',correction:true})}
             discard={() => save({ draft: null, hold: [] })} approve={() => setDialog({ type: 'approve' })}
-            receipt={() => receipt(draft)} release={() => update()}/> :
+            receipt={() => receipt(draft)} proof={() => setDialog({type:'proof'})} release={() => update()}/> :
             <Complete last={log[0]} drive={drive} update={() => update()} print={print} showActivity={() => setView('Activity')}/>}
         </div>
       </> : view === 'Inventory' ? <Inventory drive={drive} begin={update}/> :
@@ -164,12 +168,14 @@ function App() {
         <Comparison {...{ drive, draft, hold, proposal }}/>
       </Modal>}
       {dialog?.type === 'recover' && <Recovery {...{ proposal, hold, gifts, close }}/> }
-      {dialog?.type === 'update' && <Update {...{ drive, draft, stage, close, large, hold }} preselect={dialog.id} correction={dialog.correction}/>}
+      {dialog?.type === 'update' && <Update {...{ drive, draft, stage, close, large, hold, replay, protectedDemo }} preselect={dialog.id} correction={dialog.correction}/>}
       {dialog?.type === 'tag' && <TagDialog {...{ draft, gifts, close }} tag={dialog.tag} toggle={() => wrap(dialog.tag)}/>}
       {dialog?.type === 'receipt' && <Modal close={close} title="OpenClaw tool calls">
         <div className="quiet">{dialog.record.source} / {dialog.record.model}</div>
         <p>{dialog.record.note}</p><Receipts events={dialog.record.events}/>
+        {dialog.record.proof && <button className="text" onClick={()=>setDialog({type:'proof',record:dialog.record})}>Original OpenShell receipt</button>}
       </Modal>}
+      {dialog?.type === 'proof' && <Boundary close={close} record={dialog.record ?? draft}/>}
       {dialog?.type === 'approve' && <Approval {...{ draft, gifts, proposal, close }}
         approve={() => commit(proposal.drive, { ...draft, changes: proposal.changes, hold })}/>}
       {dialog?.type === 'print' && <Print {...{ drive, gifts, close }} ids={dialog.ids}/>}

@@ -1,0 +1,15 @@
+button.boundary{background:#e8f5ee;color:#16573e;border-radius:6px;font-size:14px;padding:12px;width:100%;margin-top:14px}
+button.boundary:hover{background:#d6eddf}
+.boundary svg:last-child{margin-left:auto}
+.proof h3{margin-top:16px}
+.proof>p{font-size:14px}
+.decision{display:grid;gap:9px;border-top:1px solid var(--line);padding:16px 0;font-size:14px;overflow-wrap:anywhere}
+.decision strong{display:flex;align-items:center;gap:8px;color:var(--green);font-size:16px}
+.decision.blocked strong{color:var(--red)}
+.decision code{font-size:13px;white-space:normal;overflow-wrap:anywhere}
+.manifest{display:flex;flex-wrap:wrap;gap:8px 16px;color:#375a4d;font-variant-numeric:tabular-nums}
+.decision>span{color:var(--muted);font-size:13px}
+.proof .quiet{margin-top:0}
+.policy summary{justify-content:space-between;padding:10px 12px;font-weight:650;font-size:14px;background:var(--paper);cursor:pointer}
+.policy[open] summary svg{transform:rotate(180deg)}
+.policy pre{font-size:13px;margin:10px 0;padding:8px;background:var(--paper);overflow:auto}

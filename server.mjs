@@ -6,6 +6,7 @@ import { validate } from './plugin/match.mjs';
 const port = Number(process.env.PORT || 4187);
 const host = `127.0.0.1:${port}`;
 const page = readFileSync(new URL('./dist/index.html', import.meta.url));
+const openShell = process.env.RELAY_OPENSHELL === '1';
 let busy = false;
 
 createServer(async (req, res) => {
@@ -26,9 +27,9 @@ createServer(async (req, res) => {
     try {
       const response = await fetch('http://127.0.0.1:11434/api/tags', { signal: AbortSignal.timeout(2000) });
       const ready = (await response.json()).models.some(m => m.name === model);
-      return res.end(JSON.stringify({ model, ready }));
+      return res.end(JSON.stringify({ model, ready, openShell }));
     } catch {
-      return res.end(JSON.stringify({ model, ready: false }));
+      return res.end(JSON.stringify({ model, ready: false, openShell }));
     }
   }
   if (req.url !== '/api/turn' || req.method !== 'POST') return fail(404, 'Not found.');
@@ -45,6 +46,7 @@ createServer(async (req, res) => {
       bytes.push(chunk);
     }
     const body = JSON.parse(Buffer.concat(bytes).toString());
+    if ((body.openShell ?? false) !== openShell) return fail(409, 'Execution mode changed. Reopen the update.');
     drive = validate(body.drive);
     note = body.note;
     if (typeof note !== 'string' || !note.trim() || note.length > 500) throw Error('Use a note of 1-500 characters.');
@@ -56,8 +58,8 @@ createServer(async (req, res) => {
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
   const send = data => res.write(JSON.stringify(data) + '\n');
   try {
-    const { delta } = await runAgent(drive, note, event => send({ event }));
-    send({ delta, model });
+    const { delta, proof } = await runAgent(drive, note, event => send({ event }),openShell);
+    send({ delta, model, proof });
   } catch (error) {
     send({ error: error.message });
   } finally {

@@ -1,0 +1,13 @@
+[openshell]
+version = 2
+
+[openshell.gateway]
+compute_driver = "vm"
+bind_address = "127.0.0.1:17674"
+
+[openshell.drivers.vm]
+default_image = "docker.io/library/node@sha256:e373d4d34685f44f7e8882ac378dc02e897f0592653dfd0ae70f7a3a6eaf5ef6"
+bootstrap_image = "docker.io/library/node@sha256:e373d4d34685f44f7e8882ac378dc02e897f0592653dfd0ae70f7a3a6eaf5ef6"
+vcpus = 2
+mem_mib = 1536
+overlay_disk_mib = 1024

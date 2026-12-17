@@ -4,6 +4,14 @@ An OpenClaw plugin and local matching desk for volunteer gift drives. A donor ba
 
 **[Try the interactive replay](https://emrebayramc.github.io/gift-relay/)** · **[Watch the 62-second demo](https://emrebayramc.github.io/gift-relay/entry/gift-relay.mp4)** · **[Try by hand](https://emrebayramc.github.io/gift-relay/?trial=1)** · **[200-tag drive](https://emrebayramc.github.io/gift-relay/?drive=200)**
 
+## Can the agent approve its own labels?
+
+**[Watch the NVIDIA OpenShell run (69 seconds)](https://emrebayramc.github.io/gift-relay/entry/openshell.mp4)** · **[Explore the recorded receipt](https://emrebayramc.github.io/gift-relay/?openshell=1)** · **[Reproduce locally](openshell/README.md)**
+
+The optional OpenShell mode runs the three tool operations in a Linux MicroVM. The worker wrote four draft labels. A deliberate permissions check tried the same bytes at a new, synthetic approval destination. OpenShell denied the second write with `EACCES`. A separate guest process checked that no approval file existed and read the draft back. The host compared the labels, changes and digest to its own plan. Actual approvals still happen in the browser.
+
+The linked site is a **recording**, not a hosted VM. The [policy](openshell/packing.yaml), [raw tool results](entry/openshell-turn.json) and [receipt screenshot](entry/openshell-receipt.png) are from the isolated workflow. The original video and benchmark results describe earlier, non-isolated runs.
+
 ## One van, twelve cancellations
 
 In the [Winter Hall replay](https://emrebayramc.github.io/gift-relay/?drive=200), OpenClaw identified all 12 missing units among 212 gifts. Direct replacements left 12 tags empty. Reassigning 33 gifts left only two empty, without touching any of the 40 wrapped gifts. **Find minimum returns** identifies one way to cover both: recover ukulele G018 and keyboard G097. No single return could close two gaps. [Tool calls](sample/winter-turn.json) · [Shortage proof](sample/winter-shortage.json)
@@ -35,7 +43,7 @@ An interesting second test: without approving the sample, use **New update > Sto
 
 ## How it works
 
-- [The launcher](scripts/agent.mjs) starts a fresh `openclaw agent --local` session with project-scoped configuration and only three allowed tools. Ollama serves the model locally. There is no gateway or shell tool. The model interprets the note, looks up stock, chooses a delta, sees validation errors, and requests review.
+- [The launcher](scripts/agent.mjs) starts a fresh `openclaw agent --local` session with project-scoped configuration and only three allowed tools. Ollama serves the model locally. The model has no shell tool. It interprets the note, looks up stock, chooses a delta, sees validation errors, and requests review. Only the optional isolated execution mode requires an OpenShell gateway.
 - [The native plugin](plugin/index.mjs) registers `relay_stock`, `relay_solve`, and `relay_stage`. Its input is a copy. The lookup now returns items referenced by ID, a unique name or a unique name token. Unreferenced units, empty changes and some uncertain phrases are rejected. These checks cannot distinguish every withdrawal from a confirmation. An invalid simulation clears the prior draft. The agent cannot approve a plan. The browser recomputes it, including any user holds, and alone stores approvals. It drops unrecognized JSON fields.
 - [The solver](plugin/match.mjs) removes wrapped and held assignments, models each eligible gift as one column and adds a dummy gap option for every open tag. The Hungarian algorithm first maximizes coverage, then minimizes disturbed existing assignments, then minimizes the sum of zero-based wish ranks. Gaps and disruptions have progressively larger costs than every possible improvement to lower priorities combined. A listed alternative is acceptable, not necessarily the first choice.
 - When a gap remains, an alternating search from all unmatched tags finds a set of tags with fewer available choices than members. Following each available gift to its current owner also explains why a direct swap won't help. Restoring any missing unit on that frontier creates a path to one more match. Nothing is bought or sent.
@@ -55,7 +63,7 @@ Use **Holly House > Import JSON**. Start with [the sample](sample/holly-house.js
 
 One ID per physical unit. Each tag lists only acceptable units in preference order. Use `null` for an unmatched tag. Only an assigned gift can be wrapped. `missing` contains unavailable IDs, never assigned ones. Use 1-250 gifts and 1-200 tags; IDs must be unique in each list, using uppercase letters, digits, hyphens or underscores (maximum 12 characters, starting with a letter or digit). Names are at most 50 characters. Use IDs in notes if two items share a name. For large catalogs or ambiguous notes use **Stock** to select exact IDs.
 
-The desk is single-operator, not a multi-user database. Browser storage holds the current drive, pending plan, and up to 40 recent actions. Export the approved drive before replacing it. Local run data, including prompts, inputs, diagnostic logs and agent state, remains in `.local/turn-*` on the computer. Keep `.local`, `.runtime` and `node_modules` private. This is not an OS sandbox. A valid model interpretation can still be wrong; review the cancelled and returned IDs before approval. The optional NVIDIA track is not claimed.
+The desk is single-operator, not a multi-user database. Browser storage holds the current drive, pending plan, and up to 40 recent actions. Export the approved drive before replacing it. Local run data, including prompts, diagnostic logs and agent state, remains in `.local/turn-*` on the computer. Keep `.local`, `.runtime` and `node_modules` private. Normal mode runs on the host. A valid model interpretation can still be wrong; review the cancelled and returned IDs before approval.
 
 ## Reproduce the checks
 

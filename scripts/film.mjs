@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
 const url = `http://127.0.0.1:${Number(process.env.PORT || 4187)}`;
+const isolated = process.argv.includes('--openshell');
 const viewport = { width: 1440, height: 900 };
 const folder = resolve('.local', `film-${Date.now()}`);
 mkdirSync(folder, { recursive: true });
@@ -51,18 +52,27 @@ async function record() {
   await pause(2100);
   await click('New update');
   await btn('Run OpenClaw').waitFor();
+  if (isolated) await page.getByText('Tool execution: NVIDIA OpenShell MicroVM').waitFor();
   caption('The note', 'The telescope is out. The paint set is still coming.');
   await pause(3300);
   await click('Run OpenClaw');
-  caption('Local run', 'OpenClaw runs with Qwen3 4B Instruct. Startup wait shortened.', 1);
+  caption('Local run', isolated ? 'OpenClaw calls three tools in NVIDIA OpenShell. Startup trimmed.' :
+    'OpenClaw runs with Qwen3 4B Instruct. Startup wait shortened.', 1);
   await page.locator('.events summary').first().waitFor({timeout: 95000});
   caption('Live run', 'First, the agent looks up gift IDs and wrapped items.');
-  await page.getByText('Live run', {exact:true}).waitFor({timeout: 95000});
+  await page.locator('.source',{hasText:'Live run'}).or(page.getByRole('alert')).waitFor({timeout:95000});
+  if (await page.getByRole('alert').count()) throw Error(await page.getByRole('alert').innerText());
   const record = await page.evaluate(() => JSON.parse(localStorage.getItem('gift-relay-desk-v1')).draft);
   assert.deepEqual(record.delta, {lost:['G01'],back:[]});
   assert.equal(record.events.at(-1).result.staged, true);
-  writeFileSync('entry/live-turn.json', JSON.stringify(record, null, 2) + '\n');
-  await page.screenshot({ path:'entry/desk.png' });
+  assert.equal(Boolean(record.proof),isolated);
+  if (isolated) {
+    assert.equal(record.proof.denied,'EACCES');
+    assert.equal(record.proof.readback,true);
+    assert.equal(record.proof.labels,4);
+  }
+  writeFileSync(isolated ? 'entry/openshell-turn.json' : 'entry/live-turn.json', JSON.stringify(record,null,2)+'\n');
+  if (!isolated) await page.screenshot({path:'entry/desk.png'});
   caption('The draft', 'The agent stages a plan. It cannot approve it.', 2);
   await pause(1900);
   await click(`View ${record.events.length} tool calls`);
@@ -77,26 +87,52 @@ async function record() {
   caption('The relay', 'The spare kite frees the ukulele, then the paint set, then the camera.', 1);
   for (const index of [3,2,1,0]) await highlight(page.locator('.changed .proposed .item').nth(index));
   await pause(1100);
-  caption('What if?', 'What if the volunteer at T03 has to keep the paint set?');
-  await pause(1450);
-  await click('Hold T03');
-  await page.getByText('1 still unmatched').waitFor();
-  await page.evaluate(() => window.scrollTo({top: 266,behavior:'smooth'}));
-  await pause(850);
-  caption('Proof', 'Two tags can now use only one camera. No rearrangement can fix that.');
-  await highlight(page.locator('.deficit'));
-  await pause(3950);
-  await click('Release T03');
-  caption('The rescue', 'Release that hold. All 12 covered. No wrapped gift moves.', 2);
+  if (isolated) {
+    await click('OpenShell receipt');
+    caption('OpenShell', 'The worker saved four labels to its writable draft directory.', 2);
+    await highlight(page.locator('.decision').first());
+    await pause(2900);
+    await page.getByText('Effective policy',{exact:true}).click();
+    caption('Live policy','The gateway reports /tmp writable and /sandbox read-only.');
+    await highlight(page.locator('.policy pre'));
+    await pause(4750);
+    await page.getByText('Effective policy',{exact:true}).click();
+    await page.screenshot({path:'entry/openshell-receipt.png'});
+    caption('Denied','Test: same bytes to a new approval file. OpenShell denied the write.');
+    await highlight(page.locator('.decision.blocked'));
+    await pause(4250);
+    caption('Readback','A second guest process read the draft. The host checked every label.');
+    await highlight(page.locator('.decision').last());
+    await pause(3600);
+    await click('Close');
+  } else {
+    caption('What if?', 'What if the volunteer at T03 has to keep the paint set?');
+    await pause(1450);
+    await click('Hold T03');
+    await page.getByText('1 still unmatched').waitFor();
+    await page.evaluate(() => window.scrollTo({top: 266,behavior:'smooth'}));
+    await pause(850);
+    caption('Proof', 'Two tags can now use only one camera. No rearrangement can fix that.');
+    await highlight(page.locator('.deficit'));
+    await pause(3950);
+    await click('Release T03');
+    caption('The rescue', 'Release that hold. All 12 covered. No wrapped gift moves.', 2);
+  }
   await page.evaluate(() => window.scrollTo({top: 0,behavior:'smooth'}));
   await pause(3200);
   await click('Review plan');
-  caption('Approval', 'A person checks the four substitutions and approves the plan.');
+  caption('Approval', 'Only the browser can approve. This demo scripts the review click.');
   await pause(3600);
   await click('Approve plan');
   caption('Handoff', 'Only four labels need reprinting. No names or contact details.');
   await pause(1700);
   await click('Print 4 changed tags');
+  if (isolated) {
+    const labels = await page.locator('.labelCard').evaluateAll(cards=>cards.map(card=>({
+      tag:card.querySelector('b').textContent,unit:card.querySelector('small').textContent
+    })));
+    assert.deepEqual(labels,record.proof.manifest);
+  }
   await pause(2600);
   caption('Gift Relay', 'One cancellation. Four swaps. Nobody goes without.', 3);
   await pause(4200);
@@ -163,5 +199,5 @@ try {
     '-f','f32le','-ar','48000','-ac','1','-i',`${folder}/bells.f32`,
     '-filter_complex',`[0:v]${align}[desk];[1:v]fps=25,format=yuv420p[bar];[desk][bar]vstack=inputs=2:shortest=1[out]`,
     '-map','[out]','-map','2:a','-c:v','libx264','-preset','fast','-crf','17','-pix_fmt','yuv420p',
-    '-c:a','aac','-b:a','96k','-movflags','+faststart','entry/gift-relay.mp4']);
+    '-c:a','aac','-b:a','96k','-movflags','+faststart',isolated ? 'entry/openshell.mp4' : 'entry/gift-relay.mp4']);
 } finally { await browser.close(); }
