@@ -79,9 +79,11 @@ Coordinator note: ${JSON.stringify(note)}`;
   if (exit !== 0 || !existsSync(path('staged.json'))) {
     console.error('Agent diagnostics:', path('output.log'));
     const last = events.at(-1);
-    throw Error(last?.result.error || (exit === 0
+    const error = Error(last?.result.error || (exit === 0
       ? 'No plan staged. Try a single clear update with the gift ID.'
       : `OpenClaw could not finish. Check Ollama and ${model}, or use stock selection.`));
+    error.code = exit === 0 ? 'NOT_STAGED' : 'TURN_FAILED';
+    throw error;
   }
   const delta = JSON.parse(readFileSync(path('staged.json'), 'utf8'));
   return { delta, events, result: plan(drive, delta) };
