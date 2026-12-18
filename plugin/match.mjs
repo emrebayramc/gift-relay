@@ -81,12 +81,14 @@ export function plan(input, { lost = [], back = [], hold = [] } = {}) {
     'Only matched, unwrapped tags can be held.');
   const fixed = new Set(drive.tags.filter(t => t.wrapped || hold.includes(t.id)).map(t => t.assigned));
   for (const id of lost) {
-    check(known.has(id) && !unavailable.has(id), `Gift ${id} is not in stock.`);
+    check(known.has(id), `Gift ${id} is not in stock (unknown ID).`);
+    check(!unavailable.has(id), `Gift ${id} is not in stock (currently missing; use back to restore it, or omit it if unchanged).`);
     check(!fixed.has(id), `${id} is locked. Verify its wrap status first.`);
     unavailable.add(id);
   }
   for (const id of back) {
-    check(drive.missing.includes(id) && unavailable.delete(id), `Gift ${id} is not missing.`);
+    check(known.has(id), `Gift ${id} is not missing (unknown ID).`);
+    check(drive.missing.includes(id) && unavailable.delete(id), `Gift ${id} is not missing (already in stock; use lost to withdraw it, or omit it if unchanged).`);
   }
   drive.missing = [...unavailable];
   const open = drive.tags.filter(t => !t.wrapped && !hold.includes(t.id));

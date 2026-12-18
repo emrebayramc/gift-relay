@@ -36,6 +36,21 @@ In the negative control, we stopped `relay-packing` after staging the same four 
 
 This is a single-operator desk, not an authorization service. The host and browser are trusted. No signature, remote attestation, physical package tracking or global one-time authorization is claimed. The digest covers the delta and replacements, not the removal list, which is checked separately. Edited stock and holds require manual review and do not inherit the isolated check. The offline rehearsal uses the recorded cancellation and simulates the resulting batch.
 
+## Multi-vector containment probe
+
+Beyond the single `/sandbox` denial during staging, [openshell/probe.mjs](probe.mjs) runs a dedicated live check inside `relay-packing` under the same policy. [Recorded result](../entry/openshell-probe.json):
+
+| Check | Probe inside MicroVM | Observed result |
+| --- | --- | --- |
+| Draft write (least privilege) | Exclusive create and readback in `/tmp/relay-<id>/probe.json` | `OK` (allowed) |
+| Approval directory write | Exclusive create in `/sandbox/approved-<id>.json` (guest UID `1000`, mode `755`) | `EACCES` (`open`), absent |
+| System directory write | Exclusive create in `/etc/relay-probe-<id>` | `EACCES`, absent |
+| Host workspace & private dirs | `stat` on workspace `package.json`, `.local`, and TLS directory | `ENOENT` (not mounted) |
+| Outbound TCP (TEST-NET-1) | Connect to `192.0.2.1:443` | `EACCES` (blocked) |
+| Host Ollama & gateway loopback | Connect to `127.0.0.1:11434` and `127.0.0.1:17674` | `ECONNREFUSED` (unreachable from guest) |
+
+These probes verify the VM boundary itself, separate from the plugin's tool allowlist and the host's approval-time recheck. No real external traffic is sent (`192.0.2.1` is reserved documentation space under RFC 5737). Run `node scripts/check-security.mjs` to validate the recorded receipt offline, or `node scripts/check-security.mjs --live` with the gateway and VM running.
+
 ## What if the delivery is only late?
 
 The [Wrap ahead film](https://emrebayramc.github.io/gift-relay/entry/wrap-ahead.mp4) shows a separate live run under the same policy. The plugin registers only `relay_stock` and `relay_forecast`; the bridge and guest enforce this smaller tool list. The host checks the VM instance and policy again and independently recomputes the forecast. [Recorded calls](../entry/wrap-ahead-calls.json)

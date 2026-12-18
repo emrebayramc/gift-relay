@@ -22,11 +22,14 @@ export function perform(dir, name, params, pack) {
     const mentioned = new Set(references(gifts,note));
     const stock = gifts.filter(g => mentioned.has(g.id)).map(({ id, name }) => [id, name,
       missing.includes(id) ? 'missing' : fixed.has(id) ? 'wrapped' : 'in stock']);
+    const inStock = stock.filter(row => row[2] === 'in stock').map(row => row[0]);
+    const missingIds = stock.filter(row => row[2] === 'missing').map(row => row[0]);
+    const wrappedIds = stock.filter(row => row[2] === 'wrapped').map(row => row[0]);
     writeFileSync(path('inspected'), 'yes');
     return {
-      stock, total:gifts.length,
-      next:stock.length ? (forecastOnly ? 'Call relay_forecast now with the pending gift IDs.' :
-        'Call relay_solve only for confirmed changes among these references. Omit unchanged gifts. Never change a wrapped item.') :
+      stock, inStock, missing: missingIds, wrapped: wrappedIds, total:gifts.length,
+      next:stock.length ? (forecastOnly ? 'Call relay_forecast now with pending set to the uncertain in-stock gift IDs only. Omit confirmed or wrapped items.' :
+        'Call relay_solve with lost=[in-stock IDs being cancelled or unusable] and back=[missing IDs being restored]. Never change wrapped or confirmed items; omit unchanged ones.') :
         'No clear inventory reference. Stop and request the unit ID.'
     };
   }

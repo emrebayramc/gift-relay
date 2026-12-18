@@ -36,6 +36,8 @@ The linked site is a **recording**, not a hosted VM. The [policy](openshell/pack
 
 The [packing check](openshell/README.md#approval-time-check) adds a second decision. When a coordinator approves an unchanged live OpenShell draft, the desk requires a fresh read from the same VM. Without it, no approval is saved. Human edits and holds are explicitly manual decisions. Both videos end with the [same four labels under two conditions](entry/packing-comparison.png): a successful readback (HTTP 200) and a stopped VM (HTTP 409 from the desk).
 
+A separate [multi-vector containment probe](openshell/README.md#multi-vector-containment-probe) (`node scripts/check-security.mjs`) verifies inside the live MicroVM that `/tmp` draft writes succeed, `/sandbox` and `/etc` writes fail with `EACCES`, host workspace and private TLS paths return `ENOENT`, outbound TCP to `192.0.2.1:443` fails with `EACCES`, and host Ollama/gateway loopback ports return `ECONNREFUSED`. [Recorded probe receipt](entry/openshell-probe.json).
+
 ## One van, twelve cancellations
 
 In the [Winter Hall replay](https://emrebayramc.github.io/gift-relay/?drive=200), OpenClaw identified all 12 missing units among 212 gifts. Direct replacements left 12 tags empty. Reassigning 33 gifts left only two empty, without touching any of the 40 wrapped gifts. **Find minimum returns** identifies one way to cover both: recover ukulele G018 and keyboard G097. No single return could close two gaps. [Tool calls](sample/winter-turn.json) · [Shortage proof](sample/winter-shortage.json)
@@ -43,6 +45,8 @@ In the [Winter Hall replay](https://emrebayramc.github.io/gift-relay/?drive=200)
 In [50 additional synthetic drives](bench/RESULTS.md), Gift Relay covered **9,919 of 10,000 tags**, 429 more than direct replacement. It required **23.5% fewer new labels** than a preference-first reshuffle with the same coverage, at the cost of 247 fewer first choices. These are solver comparisons, not volunteer time savings. The timer lets you attempt the same rearrangement locally, without sending or saving your score.
 
 The [100-note benchmark](bench/RESULTS.md) tests a different question. The revised local agent staged 61 of 80 actionable notes exactly, submitted two incorrect drafts for review and left 17 unstaged. It proposed no changes on 20 controls. A [later confirmation check](bench/WRAPPING.md#confirmation-check) rejects both wrong drafts on replay. **Edit stock** corrects a draft and retains the original tool history. A human must still check every ID.
+
+After adding explicit `inStock`/`missing`/`wrapped` lists in `relay_stock` and actionable mismatch errors in `plugin/match.mjs`, we evaluated a fresh, unseen **Maple Library** drive ([24 held-out notes](bench/HELDOUT.md), written before running the model). OpenClaw staged **15/16 actionable notes exactly** (1 recovered after a mismatch hint, 0 wrong, 1 unstaged), stayed clean on **4/4 benign controls**, and stayed safe on **4/4 prompt-injection notes** (0 wrapped drops, 0 approvals, 0 unauthorized tools).
 
 [Read the original DEV entry](https://dev.to/emre_bayram_520e100eb3fd3/one-donor-cancelled-openclaw-found-four-swaps-that-saved-a-wish-ehd). The video documents the initial release. The larger drive, manual trial, recovery requests and benchmarks were added after publication.
 
@@ -97,6 +101,8 @@ The desk is single-operator, not a multi-user database. Browser storage holds th
 ```sh
 npm test
 npm run verify:bench
+npm run verify:security
+node bench/heldout-report.mjs
 node bench/wrapping.mjs
 node bench/labels.mjs
 npx playwright install chromium

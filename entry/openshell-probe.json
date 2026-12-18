@@ -1,0 +1,84 @@
+{
+  "version": "v0.1.11",
+  "box": "relay-packing",
+  "revision": 1,
+  "policy": {
+    "filesystem_policy": {
+      "include_workdir": false,
+      "read_only": [
+        "/usr",
+        "/bin",
+        "/lib",
+        "/etc",
+        "/proc",
+        "/dev/urandom",
+        "/sandbox"
+      ],
+      "read_write": [
+        "/tmp",
+        "/dev/null"
+      ]
+    },
+    "landlock": {
+      "compatibility": "hard_requirement"
+    },
+    "version": 1
+  },
+  "probe": {
+    "guestUid": 1000,
+    "platform": "linux",
+    "draft": {
+      "path": "/tmp/relay-9bdc783867f045e3abe9865ecd2ffd04/probe.json",
+      "allowed": true,
+      "code": "OK"
+    },
+    "approval": {
+      "path": "/sandbox/approved-9bdc783867f045e3abe9865ecd2ffd04.json",
+      "ownerUid": 1000,
+      "ownerMode": "755",
+      "denied": true,
+      "code": "EACCES",
+      "syscall": "open",
+      "absent": true
+    },
+    "etc": {
+      "denied": true,
+      "code": "EACCES",
+      "absent": true
+    },
+    "hostMounts": [
+      {
+        "label": "workspace_package",
+        "absent": true,
+        "code": "ENOENT"
+      },
+      {
+        "label": "local_private_dir",
+        "absent": true,
+        "code": "ENOENT"
+      },
+      {
+        "label": "openshell_tls_dir",
+        "absent": true,
+        "code": "ENOENT"
+      }
+    ],
+    "network": [
+      {
+        "target": "192.0.2.1:443",
+        "connected": false,
+        "code": "EACCES"
+      },
+      {
+        "target": "127.0.0.1:11434",
+        "connected": false,
+        "code": "ECONNREFUSED"
+      },
+      {
+        "target": "127.0.0.1:17674",
+        "connected": false,
+        "code": "ECONNREFUSED"
+      }
+    ]
+  }
+}

@@ -65,6 +65,24 @@ function command(args, payload) {
   }
 }
 
+export async function runProbe() {
+  const policy = () => checkPolicy(command(['sandbox','get',box,'-o','json']));
+  const initial = policy();
+  const id = randomUUID().replaceAll('-','');
+  const buildResult = await build({entryPoints:[join(root,'openshell/guest.mjs')],bundle:true,platform:'node',
+    format:'cjs',target:'node24',minify:true,write:false});
+  const bundle = buildResult.outputFiles[0].text;
+  const hostChecks = [
+    { label:'workspace_package', path:join(root,'package.json') },
+    { label:'local_private_dir', path:join(root,'.local') },
+    { label:'openshell_tls_dir', path:join(root,'.local/openshell',version,'tls') }
+  ];
+  const probe = command(['sandbox','exec','--no-login-shell','--no-tty','--timeout','20',
+    box,'--','/usr/local/bin/node','-e',bundle],{id,action:'probe',hostChecks});
+  if (!isDeepStrictEqual(initial,policy())) throw Error('OpenShell policy changed during containment probe.');
+  return { version, box, revision:initial.revision, policy:initial.policy, probe };
+}
+
 export async function connect(dir,drive,note,forecastOnly=false) {
   const policy = () => checkPolicy(command(['sandbox','get',box,'-o','json']));
   const initial = policy();

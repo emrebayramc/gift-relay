@@ -13,6 +13,7 @@
     "verify:trial": "node scripts/check-trial.mjs",
     "verify:wrapping": "node scripts/check-wrapping.mjs",
     "verify:packing": "node scripts/check-packing.mjs",
+    "verify:security": "node scripts/check-security.mjs",
     "verify:bench": "node bench/report.mjs",
     "film": "node scripts/film.mjs"
   },

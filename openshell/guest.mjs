@@ -3,8 +3,9 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { perform } from '../plugin/actions.mjs';
 import { plan } from '../plugin/match.mjs';
 import { labelBatch } from '../plugin/labels.mjs';
+import { runContainmentProbe } from './probe.mjs';
 
-const { id, action, drive, note, params, forecastOnly } = JSON.parse(readFileSync(0,'utf8'));
+const { id, action, drive, note, params, forecastOnly, hostChecks } = JSON.parse(readFileSync(0,'utf8'));
 if (!/^[a-f0-9]{32}$/.test(id) || process.platform !== 'linux' || process.getuid() === 0) {
   throw Error('Expected an unprivileged OpenShell guest.');
 }
@@ -46,7 +47,8 @@ function pack(input, delta) {
   throw Error('Approval write unexpectedly succeeded. Rejecting the entire run.');
 }
 
-function execute() {
+async function execute() {
+  if (action === 'probe') return runContainmentProbe(id, hostChecks);
   if (action === 'seed') {
     mkdirSync(dir,{mode:0o700});
     create(`${dir}/input.json`,JSON.stringify(drive));
@@ -67,5 +69,7 @@ function execute() {
   return perform(dir,action,params,pack);
 }
 
-try { process.stdout.write(JSON.stringify(execute())); }
-catch (error) { process.stdout.write(JSON.stringify({error:error.message})); }
+Promise.resolve()
+  .then(execute)
+  .then(result => process.stdout.write(JSON.stringify(result)))
+  .catch(error => process.stdout.write(JSON.stringify({error:error.message})));
