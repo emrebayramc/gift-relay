@@ -10,15 +10,17 @@ export function labelBatch(changes) {
 
 export function compareLabel(drive, changes, checked, tag, unit) {
   const row = changes.find(c=>c.tag===tag);
-  const owner = drive.tags.find(t=>t.assigned===unit);
   if (!row) return {kind:'outside',message:`${tag} is not in this batch.`};
-  const expected = row.to ? `${tag} needs ${row.to}.` : `${tag} has no replacement.`;
-  if (row.from===unit) {
-    const route = owner ? `${unit} now belongs to ${owner.id}.` :
-      drive.missing.includes(unit) ? `${unit} is missing.` : `${unit} is spare.`;
-    return {kind:'retired',message:`${route} ${expected}`};
-  }
-  if (unit!==row.to) return {kind:'wrong',message:expected};
-  if (checked.includes(tag)) return {kind:'repeat',message:`${tag} was already checked. Count unchanged.`};
-  return {kind:'match',message:`${tag} and ${unit} match the replacement list.`};
+  const name=id=>{
+    const gift=drive.gifts.find(g=>g.id===id);
+    return gift ? `${gift.name} (${id})` : id;
+  };
+  const owner=row.from && drive.tags.find(t=>t.assigned===row.from);
+  const route=owner ? `${name(row.from)} goes to ${owner.id}.` :
+    drive.missing.includes(row.from) ? `${name(row.from)} is missing.` : `${name(row.from)} is spare.`;
+  const expected=row.to ? `${tag} needs ${name(row.to)}.` : `${tag} has no replacement.`;
+  if (row.from && row.from===unit) return {kind:'retired',message:`${route} ${expected}`};
+  if (!row.to || unit!==row.to) return {kind:'wrong',message:expected};
+  if (checked.includes(tag)) return {kind:'repeat',message:`${name(unit)} already checked for ${tag}. Count unchanged.`};
+  return {kind:'match',message:`Pack for ${tag}: ${name(unit)}.${owner ? ` ${route}` : ''}`};
 }

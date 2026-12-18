@@ -4,9 +4,13 @@ import { compareLabel, labelBatch } from '../plugin/labels.mjs';
 import { plan } from '../plugin/match.mjs';
 import { verifyHandoff } from '../openshell/bridge.mjs';
 import { checkBatch,reviewMode } from '../web/handoff.mjs';
+import { packingStatus,restoreProgress,validInitials } from '../web/packing-progress.mjs';
 import { winterHall } from '../sample/winter-hall.mjs';
 import drive from '../sample/holly-house.json' with {type:'json'};
 import record from '../entry/openshell-turn.json' with {type:'json'};
+import accepted from '../entry/packing-check.json' with {type:'json'};
+import stopped from '../entry/packing-stopped.json' with {type:'json'};
+import { comparisonData } from '../scripts/film-comparison.mjs';
 
 const {delta,proof}=record;
 const {changes,drive:after}=plan(drive,delta);
@@ -32,17 +36,48 @@ test('paper recall includes missing labels even when no replacement exists',()=>
 test('an old wish-list match is not necessarily an approved label',()=>{
   const check=(id,gift,already=[])=>compareLabel(after,changes,already,id,gift);
   assert.ok(drive.tags[1].wishes.includes('G02'));
-  assert.deepEqual(check('T02','G02'),{kind:'retired',message:'G02 now belongs to T01. T02 needs G03.'});
-  assert.equal(check('T02','G03').kind,'match');
-  assert.equal(check('T02','G03',['T02']).kind,'repeat');
-  assert.equal(check('T02','G12').kind,'wrong');
+  assert.deepEqual(check('T02','G02'),{kind:'retired',message:'Instant camera (G02) goes to T01. T02 needs Paint set (G03).'});
+  assert.deepEqual(check('T02','G03'),{kind:'match',message:'Pack for T02: Paint set (G03). Instant camera (G02) goes to T01.'});
+  assert.match(check('T02','G03',['T02']).message,/Paint set \(G03\) already checked for T02/);
+  assert.match(check('T02','G12').message,/T02 needs Paint set \(G03\)/);
   assert.equal(check('T05','G06').kind,'outside');
+});
+
+test('checked pairs never count as removals, including when upgrading a saved checklist',()=>{
+  const legacy={at:42,checked:['T01','T01','T05','T09']};
+  assert.deepEqual(restoreProgress(legacy,42,batch),{checked:['T01'],removed:{}});
+  const signed={...legacy,removed:{T02:'AB',T03:'',T04:'999',T08:'CD'}};
+  assert.deepEqual(restoreProgress(signed,42,batch),{checked:['T01'],removed:{T02:'AB'}});
+  assert.deepEqual(restoreProgress(signed,43,batch),{checked:[],removed:{}});
+  assert.equal(validInitials('ABCD'),false);
+  assert.equal(validInitials('Z'),true);
+});
+
+test('a completed handoff requires both sets, even for removal-only and return-only batches',()=>{
+  for (const lists of [batch,{...batch,remove:[]},{...batch,labels:[]}]) {
+    const signed=Object.fromEntries(lists.remove.map(({tag})=>[tag,'AB']));
+    const checked=lists.labels.map(({tag})=>tag);
+    assert.equal(packingStatus(lists,{checked,removed:signed}),'Label handoff complete.');
+    if (lists.remove.length) assert.match(packingStatus(lists,{checked,removed:{}}),/removal sign-off/);
+    if (checked.length) assert.match(packingStatus(lists,{checked:[],removed:signed}),/still need checking/);
+  }
 });
 
 test('fresh guest bytes and the whole removal list must agree with the original plan',()=>{
   assert.deepEqual(verify(secondRead),{...batch,delta,sha256:proof.sha256});
   for (const diff of [{sha256:'changed'},{remove:[]},{remove:batch.remove.toReversed()},
     {manifest:{delta,labels:[]}}]) assert.throws(()=>verify({...secondRead,...diff}));
+});
+
+test('the film compares separate approvals for the same four labels, never two copies of one run',()=>{
+  const data=comparisonData(accepted,stopped);
+  assert.equal(data.digest,receipt.sha256.slice(0,16));
+  assert.deepEqual(data.pairs,batch.labels.map(({tag,unit})=>`${tag} : ${unit}`));
+  assert.deepEqual(accepted.counts,['1 / 4','1 / 4']);
+  for (const diff of [{unchanged:false},{status:200},{draft:accepted.draft},
+    {draft:{...stopped.draft,proof:{...stopped.draft.proof,manifest:[]}}}]) {
+    assert.throws(()=>comparisonData(accepted,{...stopped,...diff}));
+  }
 });
 
 test('a recorded comparison makes no live claim; holds and corrections are manual',async()=>{

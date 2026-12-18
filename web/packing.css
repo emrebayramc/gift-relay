@@ -1,4 +1,4 @@
-dialog:has(.packing){width:min(660px,95%)}
+dialog:has(.packing){width:min(720px,95%)}
 .rehearsal main{max-width:800px;padding-bottom:50px}
 .rehearsal .title{justify-content:space-between}
 .rehearsal .packing{border-top:1px solid var(--line);padding-top:20px}
@@ -7,43 +7,65 @@ dialog:has(.packing){width:min(660px,95%)}
 .pack-bar h2{overflow-wrap:anywhere}
 .pack-bar .quiet{font-size:13px;margin-top:4px}
 .pack-bar .secondary{font-size:13px;padding:0 12px;min-height:38px}
-.pack-counts{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0;padding:12px 0;border-block:1px solid var(--line)}
+.pack-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:15px 0;padding:12px 0;border-block:1px solid var(--line)}
 .pack-counts span{color:var(--muted);font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px}
 .pack-counts b{color:var(--green);font-size:21px;font-variant-numeric:tabular-nums}
-.pack-counts span:first-child b{color:#a54027}
+.pack-counts .outstanding b{color:#a54027}
+.signoff{grid-column:1/-1;color:#884f00;font-size:14px;font-weight:630;display:flex;gap:6px;align-items:center}
+.signoff.done{color:var(--green)}
 .pack-gap{color:#854e0a;font-size:14px}
 .pair-form{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:13px}
 .pair-form label{font-size:14px;font-weight:650;min-width:0}
 .pair-form input{margin-top:5px;width:100%;font-size:16px;height:43px;font-weight:550;background:white}
-.pair-result{background:#fff1df;color:#83441e;min-height:79px;padding:14px 16px;border-left:4px solid currentColor;
-  font-size:14px;margin:15px 0;overflow-wrap:anywhere}
+.pair-result{background:#fff1df;color:#83441e;min-height:74px;padding:10px 16px;border-left:4px solid currentColor;
+  font-size:14px;margin:12px 0;overflow-wrap:anywhere}
 .pair-result strong{font-size:16px}
 .pair-result.idle{background:#eef2f3;color:#3f5764}
 .pair-result.match{background:#e3f4e7;color:#195d3a}
 .recall{border-collapse:collapse;width:100%;table-layout:fixed;text-align:left;font-size:14px;overflow-wrap:anywhere}
-.recall th,.recall td{padding:10px 6px;border-bottom:1px solid var(--line)}
+.signer,.signer label,.signoff-box{display:flex;align-items:center;gap:10px}
+.signer{margin:12px 0;font-size:13px;font-weight:630;flex-wrap:wrap}
+.signer input{width:68px;font-size:16px;padding:5px;text-align:center}
+.signer input[aria-invalid=true]{outline-color:var(--red)}
+.signoff-box{margin-left:auto;gap:7px;min-height:38px;cursor:pointer;color:var(--green);font-weight:680}
+.signoff-box input{width:19px;height:19px;margin:0;cursor:pointer;accent-color:var(--green)}
+.signoff-box span{display:inline-block;width:44px;text-align:center;border-bottom:1px solid #a4b3aa;min-height:21px}
+.recall th,.recall td{padding:7px 9px;border-bottom:1px solid var(--line)}
 .recall thead{color:var(--muted);font-size:13px;background:#eef2ed}
 .recall tr.current{background:#fff9e8}
-.recall thead th:first-child,.recall thead th:last-child{width:17%}
-.recall tr>:last-child{text-align:center}
+.recall thead th:first-child{width:12%}
+.recall thead span{float:right;font-size:12px;font-weight:560}
+.recall tr>:last-child{border-left:1px solid var(--line);padding-left:15px}
+.recall tr>.verified{background:#edf7ee}
+.recall .verified small{color:var(--green);font-weight:650}
+.retired-unit,.retired-unit b,.retired-unit small{text-decoration:line-through}
 .recall small{display:block;color:var(--muted);font-size:13px}
 .recall td b{font-weight:630}
 .recall td:nth-child(2) b{color:#9a3723}
-.recall .icon{margin:auto;color:var(--green)}
+.recall .icon{margin-left:auto;flex-shrink:0;color:var(--green)}
 .recall .icon:not(.start-pair):not(:hover) svg:last-child,.recall .icon:not(.start-pair):hover svg:first-child{display:none}
 .recall .start-pair{color:var(--muted)}
 .blank-check{display:none;width:16px;height:16px;border:1px solid #879a8d;border-radius:3px;vertical-align:middle}
 .deskLinks{row-gap:6px}
-@media(max-width:600px){
-  .pack-counts span{display:grid;gap:2px;font-size:12px}
+@media screen{
+  .pack-counts{position:sticky;top:0;background:var(--paper);z-index:1}
+  dialog .pack-counts{background:white}
+  .packing :is(input,button){scroll-margin-top:130px}
+}
+@media screen and (max-width:660px){
+  .pack-counts span{display:grid;gap:2px;font-size:12px;align-self:stretch}
+  .pack-counts b{align-self:end}
   .pack-counts b{font-size:18px}
   .pair-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .pair-form button{grid-column:1/-1}
   .recall .toy{display:none}
   .recall small,.recall thead{font-size:12px}
-  .recall th,.recall td{padding-inline:3px}
-  .recall thead th:last-child{width:21%}
-  .recall thead th:nth-child(2){width:27%}
+  .recall th,.recall td,.recall tr>:last-child{padding-inline:4px;vertical-align:top}
+  .recall thead th:first-child{width:19%}
+  .recall thead span{display:block;float:none;font-size:11px}
+  .recall td>div{flex-direction:column;align-items:start;gap:4px}
+  .recall .icon,.signoff-box{margin:0}
+  .recall .signoff-box{min-height:34px}
   .pair-result{padding:10px;gap:8px}
   .pair-result strong{font-size:14px}
   .pack-bar .secondary{width:100%}
@@ -51,12 +73,16 @@ dialog:has(.packing){width:min(660px,95%)}
 }
 @media print{
   #root>.rehearsal{display:block}
-  .rehearsal header,.rehearsal .title,.packing .pair-form,.packing .pair-result,.pack-bar button,.recall .toy{display:none}
+  .rehearsal header,.rehearsal .title,.packing .pair-form,.packing .pair-result,.pack-bar button,.recall .toy,.signer{display:none}
   .rehearsal main{width:100%;padding-bottom:0}
   .rehearsal .packing{padding:0;border:0}
   .recall tr{break-inside:avoid}
   .recall .start-pair{display:none}
-  .blank-check{display:inline-block}
+  .blank-check{display:inline-block;margin-left:auto}
+  .signoff-box{min-height:0}
+  .signoff-box input{appearance:none;width:16px;height:16px;border:1px solid #65766c;background:white;padding:0;border-radius:2px}
+  .signoff-box input:checked:before{content:"";display:block;width:5px;height:10px;border:solid black;border-width:0 2px 2px 0;
+    transform:translate(4px,0) rotate(45deg)}
   .recall th,.recall td{padding:3px 5px}
   .recall .icon svg:first-child{display:block!important}
   .recall .icon svg:last-child{display:none}

@@ -21,7 +21,9 @@ The approval path is a disposable permission test, **not** the actual approval d
 
 ## Approval-time check
 
-The [52-second film](https://emrebayramc.github.io/gift-relay/entry/packing-check.mp4) shows a new local OpenClaw turn, a scripted approval click, the response and three label checks. Its closing 200-tag scene is a browser simulation. [Successful run](../entry/packing-check.json) | [Stopped VM](../entry/packing-stopped.json) | [Failure screen](../entry/packing-stopped.png)
+The [52-second film](https://emrebayramc.github.io/gift-relay/entry/packing-check.mp4) shows a local OpenClaw turn, a scripted approval click, a simulated removal sign-off and three label checks. At 0:43, compare two isolated runs with the same cancellation and replacement digest. The [69-second film](https://emrebayramc.github.io/gift-relay/entry/openshell.mp4) retains its earlier staging demonstration and adds the same comparison at 1:00. Both use synthetic records and edited timing.
+
+[Successful run](../entry/packing-check.json) | [Stopped VM](../entry/packing-stopped.json) | [Side-by-side evidence](../entry/packing-comparison.png)
 
 At review, a valid draft and a previous receipt are not enough. For an unchanged live proposal:
 
@@ -82,7 +84,9 @@ PORT=4189 npm run verify:packing -- --live
 
 `PORT=4189 npm run film -- --forecast` replaces only the Wrap ahead video, screenshot and tool calls. Both films use synthetic inventory, scripted browser interactions, captions and shortened startup waits.
 
-`PORT=4189 npm run film -- --handoff` records the new packing video, screenshot and successful response. Run `PORT=4189 npm run verify:packing -- --live --stop-vm` **last** on a dedicated test VM only. It explicitly stops `relay-packing` between draft and approval, verifies an unchanged browser record and replaces the failure evidence. The VM stays stopped. Normal tests do not stop a VM.
+`PORT=4189 npm run film -- --handoff` records the packing walkthrough, screenshots and successful response. It shortens startup, fits the walkthrough to 43 seconds and uses the last nine seconds to compare that success with the stored stopped-VM run. The [renderer](../scripts/film-comparison.mjs) checks distinct draft paths, equal labels and digest, both test-write denials and the different HTTP outcomes before composing the two screenshots. `node scripts/film-comparison.mjs` updates just the ending of the existing sponsor film with that comparison.
+
+To refresh the stopped-VM evidence, run `PORT=4189 npm run verify:packing -- --live --stop-vm` on a **dedicated test VM only**. It explicitly stops `relay-packing` between draft and approval, verifies an unchanged browser record and replaces the failure screenshot and JSON. It leaves the VM stopped. Start it again before filming a fresh success. Normal tests do not stop a VM.
 
 ## Local state and shutdown
 

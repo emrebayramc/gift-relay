@@ -8,11 +8,13 @@ An OpenClaw plugin and local matching desk for volunteer gift drives. A donor ba
 
 **[Check the old label](https://emrebayramc.github.io/gift-relay/?handoff=1)** | **[Watch the 52-second live run](https://emrebayramc.github.io/gift-relay/entry/packing-check.mp4)** | **[See what happens if the VM stops](entry/packing-stopped.png)**
 
-The camera is here. It's on T02's wish list. The paper label says T02. But after a cancellation, the camera belongs to T01. In the rehearsal, select **Check pair** with the old label, enter `G03` for the replacement, then check `T02` / `G03` again. The duplicate does not count twice.
+The camera is here. It's on T02's wish list. The paper label says T02. But after a cancellation, the camera belongs to T01. In the rehearsal, select **Check pair** with the old label. Enter a fictitious shift code like `AB` in **Removal initials** and tick T02's old label. Check `T02` / `G03` for the paint set. Repeat the scan and neither count changes.
 
 On the [200-tag drive](https://emrebayramc.github.io/gift-relay/?drive=200&handoff=1), **35 labels must come off. Only 33 go back on.** The recall list includes two tags without replacements. In 50 synthetic drives, 1,169 discarded labels still named an available gift on the original wish list. All 1,169 gifts had moved to another tag. [Results, limitations and test cases](bench/LABELS.md)
 
-After approving a change, choose **Check labels** to compare tag and gift IDs against the latest batch or print the recall list. Checks persist in this tab across reloads, separate from inventory. The rehearsal uses fictional data, never changes the saved drive and starts fresh on reload.
+After approving a change, choose **Check labels** to compare IDs against the latest batch or print the recall list. A replacement scan never signs off an old label. Even at **33/33 replacements**, the handoff stays open until all **35/35 removals** are signed off, including T018 and T097. Either action can be undone independently.
+
+Use one to three letters for a shift code, not a full name. Signed rows and replacement checks persist across reloads of this tab only, separate from approved inventory. The next operator enters their own code. The printed list shows the recorded initials and spaces for outstanding removals. The rehearsal uses fictional data, never changes the saved drive and starts fresh on reload.
 
 ## What can we wrap before the van arrives?
 
@@ -32,7 +34,7 @@ The optional OpenShell mode runs the three tool operations in a Linux MicroVM. T
 
 The linked site is a **recording**, not a hosted VM. The [policy](openshell/packing.yaml), [raw tool results](entry/openshell-turn.json) and [receipt screenshot](entry/openshell-receipt.png) are from the isolated workflow. The original video and benchmark results describe earlier, non-isolated runs.
 
-The [packing check](openshell/README.md#approval-time-check) adds a second decision. When a coordinator approves an unchanged live OpenShell draft, the desk requires a fresh read from the same VM. Without it, no approval is saved. Human edits and holds are explicitly manual decisions. The earlier 69-second demo predates this extra check.
+The [packing check](openshell/README.md#approval-time-check) adds a second decision. When a coordinator approves an unchanged live OpenShell draft, the desk requires a fresh read from the same VM. Without it, no approval is saved. Human edits and holds are explicitly manual decisions. Both videos end with the [same four labels under two conditions](entry/packing-comparison.png): a successful readback (HTTP 200) and a stopped VM (HTTP 409 from the desk).
 
 ## One van, twelve cancellations
 

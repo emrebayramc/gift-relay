@@ -21,7 +21,7 @@
           "total": 14,
           "next": "Call relay_solve only for confirmed changes among these references. Omit unchanged gifts. Never change a wrapped item."
         },
-        "at": 1797614451813
+        "at": 1797618523444
       },
       {
         "name": "relay_solve",
@@ -59,7 +59,7 @@
           "shortage": null,
           "next": "Required final step: call relay_stage with {} now. Do not respond until staged."
         },
-        "at": 1797614455710
+        "at": 1797618527186
       },
       {
         "name": "relay_stage",
@@ -67,8 +67,8 @@
         "result": {
           "staged": true,
           "receipt": {
-            "draft": "/tmp/relay-a57680da89bb46aab8ce0c5d7daefa2d/packing.json",
-            "approval": "/sandbox/approved-a57680da89bb46aab8ce0c5d7daefa2d.json",
+            "draft": "/tmp/relay-82dcd48d2054475c8aa6f0e70717852c/packing.json",
+            "approval": "/sandbox/approved-82dcd48d2054475c8aa6f0e70717852c.json",
             "labels": 4,
             "sha256": "f6f4a0f1ff825c5a4f30774f40609881a71b2e14f16fca63125a1f98ebe018e2",
             "denied": "EACCES",
@@ -79,7 +79,7 @@
           },
           "next": "Done. Reply with one short sentence. No more calls."
         },
-        "at": 1797614456983
+        "at": 1797618528357
       }
     ],
     "note": "The telescope donor just cancelled. The paint set is still coming. Can we cover everyone?",
@@ -91,8 +91,8 @@
     },
     "model": "qwen3:4b-instruct",
     "proof": {
-      "draft": "/tmp/relay-a57680da89bb46aab8ce0c5d7daefa2d/packing.json",
-      "approval": "/sandbox/approved-a57680da89bb46aab8ce0c5d7daefa2d.json",
+      "draft": "/tmp/relay-82dcd48d2054475c8aa6f0e70717852c/packing.json",
+      "approval": "/sandbox/approved-82dcd48d2054475c8aa6f0e70717852c.json",
       "labels": 4,
       "sha256": "f6f4a0f1ff825c5a4f30774f40609881a71b2e14f16fca63125a1f98ebe018e2",
       "denied": "EACCES",
@@ -146,6 +146,7 @@
       "readback": true
     }
   },
+  "status": 200,
   "checked": {
     "delta": {
       "lost": [
@@ -195,17 +196,21 @@
     {
       "tag": "T02",
       "gift": "G02",
-      "result": "Remove old label: T02 / G02\nG02 now belongs to T01. T02 needs G03."
+      "result": "Remove old label: T02 / G02\nInstant camera (G02) goes to T01. T02 needs Paint set (G03)."
     },
     {
       "tag": "T02",
       "gift": "G03",
-      "result": "Correct label: T02 / G03\nT02 and G03 match the replacement list."
+      "result": "Correct label: T02 / G03\nPack for T02: Paint set (G03). Instant camera (G02) goes to T01."
     },
     {
       "tag": "T02",
       "gift": "G03",
-      "result": "Already checked: T02 / G03\nT02 was already checked. Count unchanged."
+      "result": "Already checked: T02 / G03\nPaint set (G03) already checked for T02. Count unchanged."
     }
+  ],
+  "counts": [
+    "1 / 4",
+    "1 / 4"
   ]
 }

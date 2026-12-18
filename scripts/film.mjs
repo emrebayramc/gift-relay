@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { finishComparison, renderComparison } from './film-comparison.mjs';
 
 const url = `http://127.0.0.1:${Number(process.env.PORT || 4187)}`;
 const isolated = process.argv.includes('--openshell');
@@ -210,10 +211,14 @@ try {
   const align = `setpts=PTS*${elapsed/duration},fps=25,select='not(between(t,${trimAt},${trimAt+skip}))',setpts=N/25/TB`;
   await titles(length);
   chimes(length);
+  const output=handoff || isolated ? `${folder}/body.mp4` : forecast ? 'entry/wrap-ahead.mp4' : 'entry/gift-relay.mp4';
   execFileSync('ffmpeg', ['-loglevel','error','-y','-i',video,'-f','concat','-safe','0','-i',`${folder}/titles.txt`,
     '-f','f32le','-ar','48000','-ac','1','-i',`${folder}/bells.f32`,
     '-filter_complex',`[0:v]${align}[desk];[1:v]fps=25,format=yuv420p[bar];[desk][bar]vstack=inputs=2:shortest=1[out]`,
     '-map','[out]','-map','2:a','-c:v','libx264','-preset','fast','-crf','17','-pix_fmt','yuv420p',
-    '-c:a','aac','-b:a','96k','-movflags','+faststart',handoff ? 'entry/packing-check.mp4' :
-      forecast ? 'entry/wrap-ahead.mp4' : isolated ? 'entry/openshell.mp4' : 'entry/gift-relay.mp4']);
+    '-c:a','aac','-b:a','96k','-movflags','+faststart',output]);
+  if (handoff || isolated) {
+    await renderComparison(browser,url);
+    finishComparison(output,folder,handoff);
+  }
 } finally { await browser.close(); }

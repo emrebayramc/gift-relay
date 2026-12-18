@@ -29,24 +29,36 @@ try {
     };
     const tag=page.getByLabel('Tag ID',{exact:true});
     const unit=page.getByLabel('Gift ID',{exact:true});
+    const initials=page.getByLabel('Removal initials',{exact:true});
+    const removed=id=>page.getByRole('checkbox',{name:`Old label removed ${id}`,exact:true});
+    const counts=async (old,verified)=>assert.deepEqual(await page.locator('.pack-counts b').allTextContents(),[old,verified]);
     const result=()=>page.getByRole('status').innerText();
     if (!live) {
       await page.goto(base+'?handoff=1');
       const before=await stored();
       await click('Check pair');
-      assert.match(await result(),/G02 now belongs to T01/);
+      assert.match(await result(),/Instant camera \(G02\) goes to T01/);
+      await counts('0 / 4','0 / 4');
       await capture('recall');
+      await removed('T02').click();
+      assert.equal(await removed('T02').isChecked(),false);
+      await page.getByRole('alert').waitFor();
+      await initials.fill('ab');
+      await removed('T02').check();
+      await counts('1 / 4','0 / 4');
       await unit.fill('g03');
       await unit.press('Enter');
-      assert.match(await result(),/Correct label/);
+      assert.match(await result(),/Pack for T02: Paint set \(G03\). Instant camera \(G02\) goes to T01/);
       await tag.fill('t02');
       await tag.press('Enter');
       await unit.fill('G03');
       await click('Check pair');
       assert.match(await result(),/Already checked/);
-      assert.match(await page.locator('.pack-counts').innerText(),/1 \/ 4/);
+      await counts('1 / 4','1 / 4');
       await click('Undo check T02');
-      assert.match(await page.locator('.pack-counts').innerText(),/0 \/ 4/);
+      await counts('1 / 4','0 / 4');
+      await removed('T02').uncheck();
+      await counts('0 / 4','0 / 4');
       await page.goto(base+'?drive=200&handoff=1');
       await page.getByText(/2 tags have no replacement/).waitFor();
       assert.equal(await page.locator('.recall tbody tr').count(),35);
@@ -55,8 +67,41 @@ try {
       await unit.fill('G018');
       await click('Check pair');
       assert.match(await result(),/T018 has no replacement/);
+      await counts('0 / 35','0 / 33');
+      assert.equal(await page.locator('.signoff-box input').count(),35);
+      await initials.fill('AB');
+      await removed('T018').check();
+      await initials.fill('CD');
+      await removed('T097').check();
+      await counts('2 / 35','0 / 33');
+      assert.deepEqual(await page.locator('tr:has(.warning) .signoff-box span').allTextContents(),['AB','CD']);
       await capture('winter');
-      if (width===1440) await page.pdf({path:'.local/recall-200.pdf',format:'A4'});
+      if (width===1440) {
+        await page.pdf({path:'.local/recall-200.pdf',format:'A4'});
+        await removed('T018').uncheck();
+        await removed('T097').uncheck();
+        const pairs=await page.locator('.recall tbody tr:not(:has(.warning))').evaluateAll(rows=>
+          rows.map(row=>[row.querySelector('th').textContent,row.querySelector('td:last-child b').textContent]));
+        for (const [id,gift] of pairs) {
+          await removed(id).check();
+          await tag.fill(id);
+          await unit.fill(gift);
+          await click('Check pair');
+        }
+        await counts('33 / 35','33 / 33');
+        await page.getByText('2 old labels still need removal sign-off.').waitFor();
+        await removed('T018').check();
+        await page.getByText('1 old label still needs removal sign-off.').waitFor();
+        await removed('T097').check();
+        await counts('35 / 35','33 / 33');
+        await page.getByText('Label handoff complete.').waitFor();
+        await click('Undo check T006');
+        await counts('35 / 35','32 / 33');
+        await page.getByText('1 replacement still needs checking.').waitFor();
+      }
+      await page.reload();
+      await page.getByText(/2 tags have no replacement/).waitFor();
+      await counts('0 / 35','0 / 33');
       assert.equal(await stored(),before);
     }
     await page.goto(base+'?openshell=1');
@@ -114,12 +159,21 @@ try {
     assert.match(await result(),/Remove old label/);
     await unit.fill('G03');
     await click('Check pair');
+    await counts('0 / 4','1 / 4');
+    await initials.fill('MK');
+    await removed('T02').check();
+    await counts('1 / 4','1 / 4');
     await capture('correct');
     if (width===1440) await page.pdf({path:'.local/recall.pdf',format:'A4'});
     await click('Close');
     await page.reload();
     await click('Check labels');
-    assert.match(await page.locator('.pack-counts').innerText(),/1 \/ 4/);
+    await counts('1 / 4','1 / 4');
+    assert.equal(await removed('T02').isChecked(),true);
+    assert.equal(await initials.inputValue(),'');
+    assert.equal(await page.locator('.signoff-box:has(:checked) span').innerText(),'MK');
+    await removed('T02').uncheck();
+    await counts('0 / 4','1 / 4');
     assert.equal(await stored(),approved);
     assert.deepEqual(errors,[]);
     console.log(width,live?'live':'replay','passed');
