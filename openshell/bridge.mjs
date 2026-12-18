@@ -8,6 +8,7 @@ import { build } from 'esbuild';
 import { forecastNames, names } from '../plugin/actions.mjs';
 import { checkEvidence } from '../plugin/evidence.mjs';
 import { plan } from '../plugin/match.mjs';
+import { labelBatch } from '../plugin/labels.mjs';
 import { cli, environment, root, version } from './local.mjs';
 
 const box = 'relay-packing';
@@ -32,7 +33,7 @@ export function checkPolicy(status) {
 export function verifyManifest(input,note,{delta,manifest},receipt,id) {
   checkEvidence(input.gifts,note,delta);
   const result = plan(input,delta);
-  const labels = result.changes.filter(c=>c.to).map(c=>({tag:c.tag,unit:c.to}));
+  const {labels} = labelBatch(result.changes);
   const sha256 = createHash('sha256').update(JSON.stringify({delta,labels})).digest('hex');
   if (!isDeepStrictEqual(Object.keys(delta).sort(),['back','lost']) ||
       !isDeepStrictEqual(manifest,{delta,labels}) || receipt.labels !== labels.length ||
@@ -43,6 +44,15 @@ export function verifyManifest(input,note,{delta,manifest},receipt,id) {
     throw Error('OpenShell evidence does not match this plan.');
   }
   return { delta, labels };
+}
+
+export function verifyHandoff(input,note,readback,receipt,id) {
+  const {delta,labels}=verifyManifest(input,note,readback,receipt,id);
+  const {remove}=labelBatch(plan(input,delta).changes);
+  if (readback.sha256!==receipt.sha256 || !isDeepStrictEqual(remove,readback.remove)) {
+    throw Error('OpenShell label list changed. Run a fresh update.');
+  }
+  return {delta,labels,remove,sha256:receipt.sha256};
 }
 
 function command(args, payload) {
@@ -95,7 +105,13 @@ export async function connect(dir,drive,note,forecastOnly=false) {
     finish() {
       if (!receipt || !isDeepStrictEqual(initial,policy())) throw Error('OpenShell did not verify the staged turn.');
       const { delta,labels } = verifyManifest(drive,note,exec('readback'),receipt,id);
-      return {delta,proof:{...receipt,manifest:labels,version,box,revision:initial.revision,policy:initial.policy,readback:true}};
+      const recheck=()=>{
+        if (!isDeepStrictEqual(initial,policy())) throw Error('The packing VM changed. Run a fresh update.');
+        const readback=exec('handoff');
+        if (!readback?.manifest || !isDeepStrictEqual(initial,policy())) throw Error('OpenShell draft unavailable. Run a fresh update.');
+        return verifyHandoff(drive,note,readback,receipt,id);
+      };
+      return {delta,recheck,proof:{...receipt,manifest:labels,version,box,revision:initial.revision,policy:initial.policy,readback:true}};
     }
   };
 }

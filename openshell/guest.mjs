@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { perform } from '../plugin/actions.mjs';
 import { plan } from '../plugin/match.mjs';
+import { labelBatch } from '../plugin/labels.mjs';
 
 const { id, action, drive, note, params, forecastOnly } = JSON.parse(readFileSync(0,'utf8'));
 if (!/^[a-f0-9]{32}$/.test(id) || process.platform !== 'linux' || process.getuid() === 0) {
@@ -24,7 +25,7 @@ function requireAbsent() {
 
 function pack(input, delta) {
   const {changes} = plan(input,delta);
-  const labels = changes.filter(c=>c.to).map(c=>({tag:c.tag, unit:c.to}));
+  const {labels} = labelBatch(changes);
   const bytes = JSON.stringify({delta,labels});
   const parent = statSync('/sandbox');
   if (parent.uid !== process.getuid() || !(parent.mode & 0o200)) throw Error('Cannot establish approval path ownership.');
@@ -53,9 +54,15 @@ function execute() {
     if (forecastOnly) create(`${dir}/forecast-only`,'yes');
     return {ready:true};
   }
-  if (action === 'readback') {
+  if (action === 'readback' || action === 'handoff') {
     requireAbsent();
-    return {delta:read(`${dir}/staged.json`), manifest:read(draft)};
+    const delta=read(`${dir}/staged.json`);
+    const bytes=readFileSync(draft);
+    const manifest=JSON.parse(bytes);
+    if (action==='readback') return {delta,manifest};
+    // Reconstruct the pull list from the original stock at review time.
+    const {changes}=plan(read(`${dir}/input.json`),delta);
+    return {delta,manifest,remove:labelBatch(changes).remove,sha256:createHash('sha256').update(bytes).digest('hex')};
   }
   return perform(dir,action,params,pack);
 }

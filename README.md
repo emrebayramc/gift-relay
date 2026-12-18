@@ -4,6 +4,16 @@ An OpenClaw plugin and local matching desk for volunteer gift drives. A donor ba
 
 **[Try the interactive replay](https://emrebayramc.github.io/gift-relay/)** · **[Watch the 62-second demo](https://emrebayramc.github.io/gift-relay/entry/gift-relay.mp4)** · **[Try by hand](https://emrebayramc.github.io/gift-relay/?trial=1)** · **[200-tag drive](https://emrebayramc.github.io/gift-relay/?drive=200)**
 
+## Would you give T02 the camera?
+
+**[Check the old label](https://emrebayramc.github.io/gift-relay/?handoff=1)** | **[Watch the 52-second live run](https://emrebayramc.github.io/gift-relay/entry/packing-check.mp4)** | **[See what happens if the VM stops](entry/packing-stopped.png)**
+
+The camera is here. It's on T02's wish list. The paper label says T02. But after a cancellation, the camera belongs to T01. In the rehearsal, select **Check pair** with the old label, enter `G03` for the replacement, then check `T02` / `G03` again. The duplicate does not count twice.
+
+On the [200-tag drive](https://emrebayramc.github.io/gift-relay/?drive=200&handoff=1), **35 labels must come off. Only 33 go back on.** The recall list includes two tags without replacements. In 50 synthetic drives, 1,169 discarded labels still named an available gift on the original wish list. All 1,169 gifts had moved to another tag. [Results, limitations and test cases](bench/LABELS.md)
+
+After approving a change, choose **Check labels** to compare tag and gift IDs against the latest batch or print the recall list. Checks persist in this tab across reloads, separate from inventory. The rehearsal uses fictional data, never changes the saved drive and starts fresh on reload.
+
 ## What can we wrap before the van arrives?
 
 **[Try Wrap ahead](https://emrebayramc.github.io/gift-relay/?forecast=1)** · **[Watch the live run](https://emrebayramc.github.io/gift-relay/entry/wrap-ahead.mp4)** · **[Try 200 tags](https://emrebayramc.github.io/gift-relay/?drive=200&forecast=1)** · [Two tool calls](entry/wrap-ahead-calls.json)
@@ -21,6 +31,8 @@ The forecast starts from a fully assigned, approved drive. It ignores unapproved
 The optional OpenShell mode runs the three tool operations in a Linux MicroVM. The worker wrote four draft labels. A deliberate permissions check tried the same bytes at a new, synthetic approval destination. OpenShell denied the second write with `EACCES`. A separate guest process checked that no approval file existed and read the draft back. The host compared the labels, changes and digest to its own plan. Actual approvals still happen in the browser.
 
 The linked site is a **recording**, not a hosted VM. The [policy](openshell/packing.yaml), [raw tool results](entry/openshell-turn.json) and [receipt screenshot](entry/openshell-receipt.png) are from the isolated workflow. The original video and benchmark results describe earlier, non-isolated runs.
+
+The [packing check](openshell/README.md#approval-time-check) adds a second decision. When a coordinator approves an unchanged live OpenShell draft, the desk requires a fresh read from the same VM. Without it, no approval is saved. Human edits and holds are explicitly manual decisions. The earlier 69-second demo predates this extra check.
 
 ## One van, twelve cancellations
 
@@ -84,10 +96,12 @@ The desk is single-operator, not a multi-user database. Browser storage holds th
 npm test
 npm run verify:bench
 node bench/wrapping.mjs
+node bench/labels.mjs
 npx playwright install chromium
 npm run build
 npm run verify:trial
 npm run verify:wrapping
+npm run verify:packing
 # Keep npm start running on the same port for these:
 npm run verify:ui
 node scripts/check-wrapping.mjs --live

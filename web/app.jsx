@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Boxes, ChevronDown, History, House, LayoutGrid, Plus, Printer, RotateCcw, Timer, Tags, Gift } from 'lucide-react';
+import { Boxes, ChevronDown, History, House, LayoutGrid, Plus, Printer, RotateCcw, Timer, Tags, Gift, ScanLine } from 'lucide-react';
 import { Ribbon, Stack } from './art.jsx';
 import { Board, Complete, Item, Metrics, Receipts, Review } from './desk.jsx';
 import { Approval, Changes, DriveDialog, Modal, Print, Recovery, TagDialog, Update } from './dialogs.jsx';
@@ -8,6 +8,7 @@ import { plan, validate } from '../plugin/match.mjs';
 import { Trial, Comparison, trialUrl } from './trial.jsx';
 import { Boundary } from './boundary.jsx';
 import { WrapAhead } from './wrap-ahead.jsx';
+import { Packing, Rehearsal } from './packing.jsx';
 import { winterHall } from '../sample/winter-hall.mjs';
 import winterTurn from '../sample/winter-replay.mjs';
 import sample from '../sample/holly-house.json';
@@ -89,11 +90,13 @@ function App() {
   const [stale, setStale] = useState(false);
   const [error, setError] = useState('');
   const { drive, draft, hold, log } = state;
+  const latestBatch = log.find(entry=>entry.delta);
   const proposal = useMemo(() => draft ? plan(drive, { ...draft.delta, hold }) : null,[drive,draft,hold]);
   const gifts = Object.fromEntries(drive.gifts.map(g => [g.id, g]));
   const close = () => setDialog(null);
   const update = id => setDialog({ type: 'update', id });
   const print = ids => setDialog({ type: 'print', ids });
+  const packing = () => setDialog({ type:'packing' });
   const receipt = record => setDialog({ type: 'receipt', record });
   const navigate = name => {
     const url = new URL(location.href);
@@ -144,6 +147,7 @@ function App() {
           {view === desk && state.sample !== false && <div className="deskLinks">
             <a href={trialUrl(large,true)}><Timer size={15}/>Try by hand</a>
             <a href={trialUrl(!large,false)}><Tags size={15}/>{large ? '12-tag drive' : '200-tag drive'}</a>
+            <a href={large ? '?drive=200&handoff=1' : '?handoff=1'}><ScanLine size={15}/>Check old labels</a>
           </div>}
         </div><Stack/>
         <div className="commands">
@@ -164,7 +168,8 @@ function App() {
             editStock={() => setDialog({type:'update',correction:true})}
             discard={() => save({ draft: null, hold: [] })} approve={() => setDialog({ type: 'approve' })}
             receipt={() => receipt(draft)} proof={() => setDialog({type:'proof'})} release={() => update()}/> :
-            <Complete last={log[0]} drive={drive} update={() => update()} print={print} showActivity={() => setView('Activity')}/>}
+            <Complete last={log[0]} drive={drive} update={() => update()} print={print}
+              packing={latestBatch?.changes.length ? packing : null} showActivity={() => setView('Activity')}/>}
         </div>
       </> : view === 'Inventory' ? <Inventory drive={drive} begin={update}/> :
         <Activity {...{ log, gifts, receipt, print }}/>}
@@ -187,10 +192,14 @@ function App() {
         {dialog.record.proof && <button className="text" onClick={()=>setDialog({type:'proof',record:dialog.record})}>Original OpenShell receipt</button>}
       </Modal>}
       {dialog?.type === 'proof' && <Boundary close={close} record={dialog.record ?? draft}/>}
-      {dialog?.type === 'approve' && <Approval {...{ draft, gifts, proposal, close }}
-        approve={() => commit(proposal.drive, { ...draft, changes: proposal.changes, hold })}/>}
+      {dialog?.type === 'approve' && <Approval {...{ draft, gifts, proposal, close, hold }}
+        approve={check => commit(proposal.drive, { ...draft, changes: proposal.changes, hold, check })}/>}
+      {dialog?.type === 'packing' && <Modal title="Packing check" close={close}>
+        <Packing drive={drive} batch={latestBatch} storageKey={key}/>
+      </Modal>}
       {dialog?.type === 'print' && <Print {...{ drive, gifts, close }} ids={dialog.ids}/>}
     </>}
   </>;
 }
-createRoot(document.getElementById('root')).render(params.get('trial') === '1' ? <Trial large={large}/> : <App/>);
+createRoot(document.getElementById('root')).render(params.get('handoff')==='1' ? <Rehearsal large={large}/> :
+  params.get('trial') === '1' ? <Trial large={large}/> : <App/>);

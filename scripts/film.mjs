@@ -7,6 +7,8 @@ import { resolve } from 'node:path';
 const url = `http://127.0.0.1:${Number(process.env.PORT || 4187)}`;
 const isolated = process.argv.includes('--openshell');
 const forecast = process.argv.includes('--forecast');
+const handoff = process.argv.includes('--handoff');
+if ([forecast,isolated,handoff].filter(Boolean).length>1) throw Error('Choose one film.');
 const viewport = { width: 1440, height: 900 };
 const folder = resolve('.local', `film-${Date.now()}`);
 mkdirSync(folder, { recursive: true });
@@ -49,6 +51,12 @@ async function record() {
   }
   await page.goto(forecast ? `${url}/?forecast=1` : url);
   await page.evaluate(() => document.fonts.ready);
+  if (handoff) {
+    const { filmHandoff } = await import('./film-handoff.mjs');
+    await filmHandoff({page,caption,click,pause,highlight});
+    await context.close();
+    return page.video().path();
+  }
   if (forecast) {
     const { filmForecast } = await import('./film-forecast.mjs');
     await filmForecast({page,caption,click,pause,highlight});
@@ -206,5 +214,6 @@ try {
     '-f','f32le','-ar','48000','-ac','1','-i',`${folder}/bells.f32`,
     '-filter_complex',`[0:v]${align}[desk];[1:v]fps=25,format=yuv420p[bar];[desk][bar]vstack=inputs=2:shortest=1[out]`,
     '-map','[out]','-map','2:a','-c:v','libx264','-preset','fast','-crf','17','-pix_fmt','yuv420p',
-    '-c:a','aac','-b:a','96k','-movflags','+faststart',forecast ? 'entry/wrap-ahead.mp4' : isolated ? 'entry/openshell.mp4' : 'entry/gift-relay.mp4']);
+    '-c:a','aac','-b:a','96k','-movflags','+faststart',handoff ? 'entry/packing-check.mp4' :
+      forecast ? 'entry/wrap-ahead.mp4' : isolated ? 'entry/openshell.mp4' : 'entry/gift-relay.mp4']);
 } finally { await browser.close(); }

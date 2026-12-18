@@ -8,6 +8,9 @@ const host = `127.0.0.1:${port}`;
 const page = readFileSync(new URL('./dist/index.html', import.meta.url));
 const openShell = process.env.RELAY_OPENSHELL === '1';
 let busy = false;
+// Only a turn created by this process can be rechecked. Client-provided IDs
+// index callbacks, never filesystem paths or guest commands.
+const reviews = new Map();
 
 createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -33,7 +36,8 @@ createServer(async (req, res) => {
     }
   }
   const forecastOnly = req.url === '/api/forecast';
-  if ((!forecastOnly && req.url !== '/api/turn') || req.method !== 'POST') return fail(404, 'Not found.');
+  const handoff = openShell && req.url === '/api/handoff';
+  if ((!forecastOnly && !handoff && req.url !== '/api/turn') || req.method !== 'POST') return fail(404, 'Not found.');
   if (req.headers.origin !== `http://${host}` || req.headers['content-type'] !== 'application/json') {
     return fail(403, 'Use the local matching desk.');
   }
@@ -48,6 +52,17 @@ createServer(async (req, res) => {
     }
     const body = JSON.parse(Buffer.concat(bytes).toString());
     if ((body.openShell ?? false) !== openShell) return fail(409, 'Execution mode changed. Reopen the update.');
+    if (handoff) {
+      const verify=reviews.get(body.draft);
+      if (!verify) return fail(409,'This OpenShell draft expired. Run a fresh update.');
+      try {
+        const batch=verify();
+        res.setHeader('Content-Type','application/json');
+        return res.end(JSON.stringify(batch));
+      } catch {
+        return fail(409,'OpenShell could not confirm this batch. No approval saved. Run a fresh update.');
+      }
+    }
     drive = validate(body.drive);
     note = body.note;
     if (typeof note !== 'string' || !note.trim() || note.length > 500) throw Error('Use a note of 1-500 characters.');
@@ -59,7 +74,11 @@ createServer(async (req, res) => {
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
   const send = data => res.write(JSON.stringify(data) + '\n');
   try {
-    const { delta, proof, forecast } = await runAgent(drive, note, event => send({ event }),openShell,forecastOnly);
+    const { delta, proof, forecast, recheck } = await runAgent(drive, note, event => send({ event }),openShell,forecastOnly);
+    if (recheck) {
+      reviews.set(proof.draft,recheck);
+      if (reviews.size>16) reviews.delete(reviews.keys().next().value);
+    }
     send(forecastOnly ? {forecast,model,openShell} : {delta,model,proof});
   } catch (error) {
     send({ error: error.message });

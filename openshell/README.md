@@ -19,6 +19,21 @@ The [strict policy](packing.yaml) grants writes to `/tmp` and `/dev/null`, expli
 
 The approval path is a disposable permission test, **not** the actual approval database or a spontaneous model decision. No existing record is overwritten. A second guest invocation verifies the file is absent and reads the draft. The host checks the VM instance and policy revision, recomputes the proposed labels and compares the SHA-256 digest before returning the result. This is reproducible application evidence, not remote attestation. Subsequent edits or holds are not covered by the original receipt.
 
+## Approval-time check
+
+The [52-second film](https://emrebayramc.github.io/gift-relay/entry/packing-check.mp4) shows a new local OpenClaw turn, a scripted approval click, the response and three label checks. Its closing 200-tag scene is a browser simulation. [Successful run](../entry/packing-check.json) | [Stopped VM](../entry/packing-stopped.json) | [Failure screen](../entry/packing-stopped.png)
+
+At review, a valid draft and a previous receipt are not enough. For an unchanged live proposal:
+
+1. The [browser](../web/handoff.mjs) compares the reviewed changes to the successful solve, staged receipt and replacement manifest. It recomputes the SHA-256 over the stock changes and replacement labels.
+2. The local server finds the original turn in a bounded in-memory list. It never accepts a guest path to open. Restarting this server expires the list, as does eviction after 16 newer isolated stock drafts.
+3. The [bridge](bridge.mjs) checks the same VM instance and policy revision on both sides of a fresh guest read. A new process in that VM confirms the test approval path is absent, hashes the raw packing file, and computes the removal list from the original inventory and staged stock change. The host recomputes the expected result.
+4. The browser compares both lists and the digest to the plan under review before saving locally. Checking IDs later at the packing table is local, not another model call or VM operation.
+
+In the negative control, we stopped `relay-packing` after staging the same four labels in another live run. The application refused the approval with HTTP 409. The test compared browser storage before and after the click. It was unchanged. This **application refusal** is distinct from **OpenShell's filesystem denial** during staging.
+
+This is a single-operator desk, not an authorization service. The host and browser are trusted. No signature, remote attestation, physical package tracking or global one-time authorization is claimed. The digest covers the delta and replacements, not the removal list, which is checked separately. Edited stock and holds require manual review and do not inherit the isolated check. The offline rehearsal uses the recorded cancellation and simulates the resulting batch.
+
 ## What if the delivery is only late?
 
 The [Wrap ahead film](https://emrebayramc.github.io/gift-relay/entry/wrap-ahead.mp4) shows a separate live run under the same policy. The plugin registers only `relay_stock` and `relay_forecast`; the bridge and guest enforce this smaller tool list. The host checks the VM instance and policy again and independently recomputes the forecast. [Recorded calls](../entry/wrap-ahead-calls.json)
@@ -60,11 +75,14 @@ RELAY_OPENSHELL=1 npm run agent -- --forecast
 npm test
 node scripts/check-openshell.mjs --live
 PORT=4189 node scripts/check-wrapping.mjs --live
+PORT=4189 npm run verify:packing -- --live
 ```
 
 `PORT=4189 npm run film -- --openshell` uses Playwright Chromium, FFmpeg and ffprobe to replace the sponsor video, receipt screenshot and JSON trace. Rebuild the single-file desk after recording. `node scripts/check-openshell.mjs` tests the captured replay without a gateway.
 
 `PORT=4189 npm run film -- --forecast` replaces only the Wrap ahead video, screenshot and tool calls. Both films use synthetic inventory, scripted browser interactions, captions and shortened startup waits.
+
+`PORT=4189 npm run film -- --handoff` records the new packing video, screenshot and successful response. Run `PORT=4189 npm run verify:packing -- --live --stop-vm` **last** on a dedicated test VM only. It explicitly stops `relay-packing` between draft and approval, verifies an unchanged browser record and replaces the failure evidence. The VM stays stopped. Normal tests do not stop a VM.
 
 ## Local state and shutdown
 

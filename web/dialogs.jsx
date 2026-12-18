@@ -6,6 +6,8 @@ import turn from '../sample/turn.json';
 import { winterHall } from '../sample/winter-hall.mjs';
 import { validate } from '../plugin/match.mjs';
 import { rescue } from './recovery.mjs';
+import { labelBatch } from '../plugin/labels.mjs';
+import { checkBatch, recheckGuest, reviewMode } from './handoff.mjs';
 
 export function Recovery({proposal, hold, gifts, close}) {
   const [{ back, possible }] = useState(() => rescue(proposal,hold));
@@ -159,16 +161,36 @@ export function Changes({ changes, gifts }) {
   </div>);
 }
 
-export function Approval({ draft, proposal, gifts, close, approve }) {
-  return <Modal title="Review plan" close={close}>
+export function Approval({ draft, proposal, gifts, close, approve, hold }) {
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const mode=reviewMode(draft,hold);
+  const {remove,labels}=labelBatch(proposal.changes);
+  async function confirm() {
+    setBusy(true);
+    setError('');
+    try {
+      const check=mode==='live' || mode==='recorded' ? await checkBatch(draft,proposal.changes,recheckGuest) : mode;
+      approve(check);
+    } catch (e) {
+      setError(e.message);
+      setBusy(false);
+    }
+  }
+  return <Modal title="Review plan" close={busy ? null : close}>
     {['lost','back'].map(key => draft.delta[key].length > 0 && <p key={key}>
       <b>{key === 'lost' ? 'Cancelled' : 'Returned'}:</b> {draft.delta[key].map(id => `${gifts[id].name} (${id})`).join(', ')}
     </p>)}
-    <p>{proposal.matched} of {proposal.drive.tags.length} matched. {proposal.changes.length} changes.</p>
+    <p>{proposal.matched} of {proposal.drive.tags.length} matched. {remove.length} labels to remove, {labels.length} to print.</p>
+    {mode==='live' && <p className="quiet"><LockKeyhole size={16}/>Approval requires a fresh OpenShell readback.</p>}
+    {mode==='recorded' && <p className="quiet">Recorded OpenShell draft. Local comparison only.</p>}
+    {mode==='edited' && <p className="warning">Manual review. The OpenShell receipt does not cover edits or holds.</p>}
     <Changes changes={proposal.changes} gifts={gifts}/>
     {proposal.shortage && <p className="warning">Unmatched after approval: {proposal.drive.tags.filter(t => !t.assigned).map(t => t.id).join(', ')}</p>}
-    <div className="actions"><button className="secondary" onClick={close}>Back</button>
-      <button className="primary" onClick={approve}><Check/>{proposal.shortage ? 'Approve with gaps' : 'Approve plan'}</button></div>
+    {error && <p className="warning" role="alert">{error}</p>}
+    <div className="actions"><button className="secondary" disabled={busy} onClick={close}>Back</button>
+      <button className="primary" disabled={busy} onClick={confirm}><Check/>{busy ? 'Checking labels...' :
+        proposal.shortage ? 'Approve with gaps' : 'Approve plan'}</button></div>
   </Modal>;
 }
 

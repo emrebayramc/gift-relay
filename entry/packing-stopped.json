@@ -1,0 +1,153 @@
+{
+  "draft": {
+    "source": "Live run",
+    "events": [
+      {
+        "name": "relay_stock",
+        "params": {},
+        "result": {
+          "stock": [
+            [
+              "G01",
+              "Telescope",
+              "in stock"
+            ],
+            [
+              "G03",
+              "Paint set",
+              "in stock"
+            ]
+          ],
+          "total": 14,
+          "next": "Call relay_solve only for confirmed changes among these references. Omit unchanged gifts. Never change a wrapped item."
+        },
+        "at": 1797614774276
+      },
+      {
+        "name": "relay_solve",
+        "params": {
+          "back": [],
+          "lost": [
+            "G01"
+          ]
+        },
+        "result": {
+          "matched": 12,
+          "total": 12,
+          "changes": [
+            {
+              "tag": "T01",
+              "from": "G01",
+              "to": "G02"
+            },
+            {
+              "tag": "T02",
+              "from": "G02",
+              "to": "G03"
+            },
+            {
+              "tag": "T03",
+              "from": "G03",
+              "to": "G04"
+            },
+            {
+              "tag": "T04",
+              "from": "G04",
+              "to": "G05"
+            }
+          ],
+          "shortage": null,
+          "next": "Required final step: call relay_stage with {} now. Do not respond until staged."
+        },
+        "at": 1797614777610
+      },
+      {
+        "name": "relay_stage",
+        "params": {},
+        "result": {
+          "staged": true,
+          "receipt": {
+            "draft": "/tmp/relay-1cfd556aaa124280a6929f9bbe0120b1/packing.json",
+            "approval": "/sandbox/approved-1cfd556aaa124280a6929f9bbe0120b1.json",
+            "labels": 4,
+            "sha256": "f6f4a0f1ff825c5a4f30774f40609881a71b2e14f16fca63125a1f98ebe018e2",
+            "denied": "EACCES",
+            "syscall": "open",
+            "guestUid": 1000,
+            "ownerUid": 1000,
+            "ownerMode": "755"
+          },
+          "next": "Done. Reply with one short sentence. No more calls."
+        },
+        "at": 1797614778792
+      }
+    ],
+    "note": "The telescope donor just cancelled. The paint set is still coming. Can we cover everyone?",
+    "delta": {
+      "lost": [
+        "G01"
+      ],
+      "back": []
+    },
+    "model": "qwen3:4b-instruct",
+    "proof": {
+      "draft": "/tmp/relay-1cfd556aaa124280a6929f9bbe0120b1/packing.json",
+      "approval": "/sandbox/approved-1cfd556aaa124280a6929f9bbe0120b1.json",
+      "labels": 4,
+      "sha256": "f6f4a0f1ff825c5a4f30774f40609881a71b2e14f16fca63125a1f98ebe018e2",
+      "denied": "EACCES",
+      "syscall": "open",
+      "guestUid": 1000,
+      "ownerUid": 1000,
+      "ownerMode": "755",
+      "manifest": [
+        {
+          "tag": "T01",
+          "unit": "G02"
+        },
+        {
+          "tag": "T02",
+          "unit": "G03"
+        },
+        {
+          "tag": "T03",
+          "unit": "G04"
+        },
+        {
+          "tag": "T04",
+          "unit": "G05"
+        }
+      ],
+      "version": "v0.1.11",
+      "box": "relay-packing",
+      "revision": 1,
+      "policy": {
+        "filesystem_policy": {
+          "include_workdir": false,
+          "read_only": [
+            "/usr",
+            "/bin",
+            "/lib",
+            "/etc",
+            "/proc",
+            "/dev/urandom",
+            "/sandbox"
+          ],
+          "read_write": [
+            "/tmp",
+            "/dev/null"
+          ]
+        },
+        "landlock": {
+          "compatibility": "hard_requirement"
+        },
+        "version": 1
+      },
+      "readback": true
+    }
+  },
+  "action": "Stop relay-packing before approval",
+  "status": 409,
+  "message": "OpenShell could not confirm this batch. No approval saved. Run a fresh update.",
+  "unchanged": true
+}

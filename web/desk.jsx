@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowRight, Bot, Check, ChevronDown, CircleAlert, CircleCheck, Gift, LockKeyhole,
-  PackageCheck, Pin, PinOff, Play, Printer, Search, Tags, Undo2, X, ChartNoAxesColumn, Pencil, ShieldCheck
+  PackageCheck, Pin, PinOff, Play, Printer, Search, Tags, Undo2, X, ChartNoAxesColumn, Pencil, ShieldCheck, ScanLine
 } from 'lucide-react';
 import { Toy } from './art.jsx';
 
@@ -168,7 +168,7 @@ export function Review({ draft, proposal, gifts, hold, discard, approve, receipt
   </aside>;
 }
 
-export function Complete({ last, drive, update, print, showActivity }) {
+export function Complete({ last, drive, update, print, showActivity, packing }) {
   const changed = last?.changes.filter(c => c.to).map(c => c.tag);
   const count = drive.tags.filter(t => !t.assigned).length;
   return <aside className="surface review">
@@ -176,6 +176,8 @@ export function Complete({ last, drive, update, print, showActivity }) {
     <div className="inside">
       <h3>{last?.changes.length ? 'Plan approved' : 'Drive status'}</h3>
       <p>{count ? `${count} unmatched` : `All ${drive.tags.length} wishes covered`}</p>
+      {last?.check==='live' && <div className="quiet"><ShieldCheck size={16}/>OpenShell rechecked at approval</div>}
+      {packing && <button className="secondary full" onClick={packing}><ScanLine/>Check labels</button>}
       {!!changed?.length && <button className="primary full" onClick={() => print(changed)}>
         <Printer/>Print {changed.length} changed tags</button>}
       {last && <button className="text" onClick={showActivity}>View activity <ArrowRight size={15}/></button>}
