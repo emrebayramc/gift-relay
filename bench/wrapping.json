@@ -1,0 +1,18 @@
+{
+  "totals": {
+    "drives": 50,
+    "onHand": 7400,
+    "wrapNow": 6231,
+    "keepOpen": 1169,
+    "ifLate": 9919,
+    "ifAllWrapped": 9490
+  },
+  "replay": {
+    "acceptedExact": 61,
+    "rejectedWrong": [
+      "confirmations-9",
+      "confirmations-10"
+    ],
+    "totalProposals": 63
+  }
+}

@@ -50,8 +50,8 @@ export function Modal({ title, close, children }) {
   </dialog>;
 }
 
-async function ask(drive, note, show, openShell) {
-  const response = await fetch('/api/turn', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+export async function ask(drive, note, show, openShell, forecastOnly = false) {
+  const response = await fetch(forecastOnly ? '/api/forecast' : '/api/turn', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ drive, note, openShell }) });
   if (!response.ok) throw Error((await response.json()).error);
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -69,7 +69,11 @@ async function ask(drive, note, show, openShell) {
         events.push(part.event);
         show([...events]);
       }
-      if (part.delta) {
+      if (part.forecast && forecastOnly) {
+        if (part.openShell !== openShell) throw Error('Execution mode changed. Reopen the forecast.');
+        return { source:'Live run', events, note, ...part };
+      }
+      if (part.delta && !forecastOnly) {
         if (openShell && !part.proof?.readback) throw Error('Missing OpenShell receipt. No plan loaded.');
         return { source: 'Live run', events, note, delta:part.delta, model:part.model, proof:part.proof };
       }

@@ -29,7 +29,7 @@ export default {
   id: 'gift-relay',
   name: 'Gift Relay',
   register(api) {
-    const { runDir, openShell } = api.pluginConfig;
+    const { runDir, openShell, forecastOnly } = api.pluginConfig;
     const tool = (name, description, properties) => api.registerTool({
       name, label: name, description,
       parameters: { type: 'object', properties, additionalProperties: false, required: Object.keys(properties) },
@@ -48,6 +48,12 @@ export default {
     });
 
     tool('relay_stock', 'Read current gift IDs, names and availability. Always call this first.', {});
+    if (forecastOnly) {
+      tool('relay_forecast', 'Plan wrapping if the pending delivery does not arrive. No stock or wrapping changes.', {
+        pending: { ...idList, minItems:1, description:'Only uncertain gift IDs from relay_stock. Exclude confirmed gifts.' }
+      });
+      return;
+    }
 
     tool('relay_solve', 'Simulate stock changes and find the best legal matches. Do not include gifts that are still coming.', {
       lost: { ...idList, description: 'Gift IDs that just became unavailable. Otherwise [].' },

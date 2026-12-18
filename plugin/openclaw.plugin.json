@@ -4,11 +4,11 @@
   "description": "Review stock changes and stage a minimum-disruption gift allocation.",
   "categories": ["other"],
   "activation": { "onStartup": true },
-  "contracts": { "tools": ["relay_stock", "relay_solve", "relay_stage"] },
+  "contracts": { "tools": ["relay_stock", "relay_solve", "relay_stage", "relay_forecast"] },
   "configSchema": {
     "type": "object",
     "required": ["runDir"],
     "additionalProperties": false,
-    "properties": { "runDir": { "type": "string" }, "openShell": { "type": "boolean" } }
+    "properties": { "runDir": { "type": "string" }, "openShell": { "type": "boolean" }, "forecastOnly": { "type": "boolean" } }
   }
 }

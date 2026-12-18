@@ -32,6 +32,29 @@ export function references(gifts, note) {
   return result;
 }
 
+// Only veto explicit, single-unit confirmations. Do not infer a cancellation
+// from ambiguous language, or treat an ID list as a list of confirmations.
+export function confirmedUnits(gifts,note) {
+  const confirmed = new Set();
+  for (const text of note.split(/[.,;:!?\n]|\b(?:but|while|however|whereas)\b/i)) {
+    const arriving = /\b(?:still (?:coming|available|on track)|on (?:the way|schedule)|no change (?:to|for)|definitely coming|as planned|not cancel(?:l)?ed)\b/i.test(text);
+    // A donor can also confirm a loss, a cancellation, or a delay.
+    if (!arriving && (!/\bconfirmed\b/i.test(text) ||
+        /\b(?:cancel\w*|withdraw\w*|lost|loss|missing|unavailable|broken|damaged|late|delay\w*|out)\b/i.test(text))) continue;
+    if (/\b(?:not (?!cancel(?:l)?ed\b)|no longer|never |unconfirmed|isn['\u2019]t |won['\u2019]t |cannot )/i.test(text)) continue;
+    const ids = references(gifts,text);
+    if (ids.length===1) confirmed.add(ids[0]);
+  }
+  return confirmed;
+}
+
+export function checkWithdrawals(gifts,note,ids) {
+  const confirmed = confirmedUnits(gifts,note);
+  for (const id of ids) {
+    if (confirmed.has(id)) throw Error(`${id} is explicitly confirmed. Exclude it or ask for clarification.`);
+  }
+}
+
 export function checkEvidence(gifts, note, { lost, back }) {
   const allowed = new Set(references(gifts,note));
   if (!lost.length && !back.length) throw Error('No stock changes. Stop and ask for confirmation.');
@@ -41,4 +64,5 @@ export function checkEvidence(gifts, note, { lost, back }) {
   for (const id of [...lost,...back]) {
     if (!allowed.has(id)) throw Error(`${id} is not clearly identified in the note. Check the gift ID.`);
   }
+  checkWithdrawals(gifts,note,lost);
 }

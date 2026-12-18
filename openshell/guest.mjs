@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { perform } from '../plugin/actions.mjs';
 import { plan } from '../plugin/match.mjs';
 
-const { id, action, drive, note, params } = JSON.parse(readFileSync(0,'utf8'));
+const { id, action, drive, note, params, forecastOnly } = JSON.parse(readFileSync(0,'utf8'));
 if (!/^[a-f0-9]{32}$/.test(id) || process.platform !== 'linux' || process.getuid() === 0) {
   throw Error('Expected an unprivileged OpenShell guest.');
 }
@@ -50,6 +50,7 @@ function execute() {
     mkdirSync(dir,{mode:0o700});
     create(`${dir}/input.json`,JSON.stringify(drive));
     create(`${dir}/note.json`,JSON.stringify(note));
+    if (forecastOnly) create(`${dir}/forecast-only`,'yes');
     return {ready:true};
   }
   if (action === 'readback') {

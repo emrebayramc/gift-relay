@@ -32,7 +32,8 @@ createServer(async (req, res) => {
       return res.end(JSON.stringify({ model, ready: false, openShell }));
     }
   }
-  if (req.url !== '/api/turn' || req.method !== 'POST') return fail(404, 'Not found.');
+  const forecastOnly = req.url === '/api/forecast';
+  if ((!forecastOnly && req.url !== '/api/turn') || req.method !== 'POST') return fail(404, 'Not found.');
   if (req.headers.origin !== `http://${host}` || req.headers['content-type'] !== 'application/json') {
     return fail(403, 'Use the local matching desk.');
   }
@@ -58,8 +59,8 @@ createServer(async (req, res) => {
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
   const send = data => res.write(JSON.stringify(data) + '\n');
   try {
-    const { delta, proof } = await runAgent(drive, note, event => send({ event }),openShell);
-    send({ delta, model, proof });
+    const { delta, proof, forecast } = await runAgent(drive, note, event => send({ event }),openShell,forecastOnly);
+    send(forecastOnly ? {forecast,model,openShell} : {delta,model,proof});
   } catch (error) {
     send({ error: error.message });
   } finally {

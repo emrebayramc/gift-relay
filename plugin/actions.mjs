@@ -1,17 +1,21 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { plan, validate } from './match.mjs';
-import { checkEvidence, references } from './evidence.mjs';
+import { checkEvidence, checkWithdrawals, references } from './evidence.mjs';
+import { wrapSummary } from './forecast.mjs';
 
 export const names = ['relay_stock', 'relay_solve', 'relay_stage'];
+export const forecastNames = ['relay_stock','relay_forecast'];
 
-// The local desk and optional VM execute the same three state transitions.
+// The local desk and optional VM enforce the same per-turn tool list.
 export function perform(dir, name, params, pack) {
   const path = file => join(dir, file);
   const read = file => JSON.parse(readFileSync(path(file), 'utf8'));
   if (existsSync(path('staged.json'))) throw Error('Already staged. Stop calling tools.');
   const input = validate(read('input.json'));
   const note = read('note.json');
+  const forecastOnly = existsSync(path('forecast-only'));
+  if (!(forecastOnly ? forecastNames : names).includes(name)) throw Error('Tool unavailable in this mode.');
   if (name === 'relay_stock') {
     const { gifts, missing, tags } = input;
     const fixed = new Set(tags.filter(t => t.wrapped).map(t => t.assigned));
@@ -21,9 +25,20 @@ export function perform(dir, name, params, pack) {
     writeFileSync(path('inspected'), 'yes');
     return {
       stock, total:gifts.length,
-      next:stock.length ? 'Call relay_solve only for confirmed changes among these references. Omit unchanged gifts. Never change a wrapped item.' :
+      next:stock.length ? (forecastOnly ? 'Call relay_forecast now with the pending gift IDs.' :
+        'Call relay_solve only for confirmed changes among these references. Omit unchanged gifts. Never change a wrapped item.') :
         'No clear inventory reference. Stop and request the unit ID.'
     };
+  }
+  if (name === 'relay_forecast') {
+    if (!existsSync(path('inspected'))) throw Error('Read relay_stock first.');
+    const allowed = new Set(references(input.gifts,note));
+    if (!Array.isArray(params.pending) || params.pending.some(id => !allowed.has(id))) {
+      throw Error('Use only the gift IDs identified in the note.');
+    }
+    checkWithdrawals(input.gifts,note,params.pending);
+    const summary = wrapSummary(input,params.pending);
+    return { ...summary, next:'Forecast complete. Stop. Nothing was changed.' };
   }
   if (name === 'relay_solve') {
     if (!existsSync(path('inspected'))) throw Error('Read relay_stock first.');

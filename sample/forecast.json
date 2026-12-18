@@ -1,0 +1,82 @@
+{
+  "note": "The telescope delivery might not make it today. The paint set is confirmed. Which gifts can we wrap now?",
+  "model": "qwen3:4b-instruct",
+  "events": [
+    {
+      "name": "relay_stock",
+      "params": {},
+      "result": {
+        "stock": [
+          [
+            "G01",
+            "Telescope",
+            "in stock"
+          ],
+          [
+            "G03",
+            "Paint set",
+            "in stock"
+          ]
+        ],
+        "total": 14,
+        "next": "Call relay_forecast now with the pending gift IDs."
+      },
+      "at": 1797594630423
+    },
+    {
+      "name": "relay_forecast",
+      "params": {
+        "pending": [
+          "G01"
+        ]
+      },
+      "result": {
+        "pending": [
+          "G01"
+        ],
+        "wrapNow": [
+          "T06",
+          "T08",
+          "T09",
+          "T11"
+        ],
+        "keepOpen": [
+          "T02",
+          "T03",
+          "T04"
+        ],
+        "waiting": [
+          "T01"
+        ],
+        "ifLate": 12,
+        "ifAllWrapped": 11,
+        "total": 12,
+        "next": "Forecast complete. Stop. Nothing was changed."
+      },
+      "at": 1797594631211
+    }
+  ],
+  "forecast": {
+    "pending": [
+      "G01"
+    ],
+    "wrapNow": [
+      "T06",
+      "T08",
+      "T09",
+      "T11"
+    ],
+    "keepOpen": [
+      "T02",
+      "T03",
+      "T04"
+    ],
+    "waiting": [
+      "T01"
+    ],
+    "ifLate": 12,
+    "ifAllWrapped": 11,
+    "total": 12
+  },
+  "openShell": false
+}

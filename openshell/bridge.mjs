@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { build } from 'esbuild';
-import { names } from '../plugin/actions.mjs';
+import { forecastNames, names } from '../plugin/actions.mjs';
 import { checkEvidence } from '../plugin/evidence.mjs';
 import { plan } from '../plugin/match.mjs';
 import { cli, environment, root, version } from './local.mjs';
@@ -55,7 +55,7 @@ function command(args, payload) {
   }
 }
 
-export async function connect(dir,drive,note) {
+export async function connect(dir,drive,note,forecastOnly=false) {
   const policy = () => checkPolicy(command(['sandbox','get',box,'-o','json']));
   const initial = policy();
   const id = randomUUID().replaceAll('-','');
@@ -64,7 +64,8 @@ export async function connect(dir,drive,note) {
   const bundle = buildResult.outputFiles[0].text;
   const exec = (action,fields={}) => command(['sandbox','exec','--no-login-shell','--no-tty','--timeout','20',
     box,'--','/usr/local/bin/node','-e',bundle],{id,action,...fields});
-  if (!exec('seed',{drive,note}).ready) throw Error('Could not initialize isolated turn.');
+  if (!exec('seed',{drive,note,forecastOnly}).ready) throw Error('Could not initialize isolated turn.');
+  const permitted = forecastOnly ? forecastNames : names;
 
   // Only structured tool arguments cross this per-turn socket. Gateway
   // credentials, the VM command and its paths are never model inputs.
@@ -78,7 +79,7 @@ export async function connect(dir,drive,note) {
         if (body.length > 32768) throw Error('Tool input too large.');
       }
       const {name,params} = JSON.parse(body);
-      if (req.method !== 'POST' || req.url !== '/' || !names.includes(name)) throw Error('Unknown tool.');
+      if (req.method !== 'POST' || req.url !== '/' || !permitted.includes(name)) throw Error('Unknown tool.');
       const result = exec(name,{params});
       if (name === 'relay_stage' && result.staged) receipt = result.receipt;
       res.end(JSON.stringify(result));
@@ -88,6 +89,9 @@ export async function connect(dir,drive,note) {
   await once(server,'listening');
   return {
     close:()=>server.close(),
+    verifyInstance() {
+      if (!isDeepStrictEqual(initial,policy())) throw Error('OpenShell policy changed during the forecast.');
+    },
     finish() {
       if (!receipt || !isDeepStrictEqual(initial,policy())) throw Error('OpenShell did not verify the staged turn.');
       const { delta,labels } = verifyManifest(drive,note,exec('readback'),receipt,id);

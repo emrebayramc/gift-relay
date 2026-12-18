@@ -84,6 +84,7 @@ export function Board({ drive, gifts, draft, proposal, hold, toggleHold, openTag
 function eventLabel({ name, result }) {
   if (result.error) return result.error;
   if (name === 'relay_stock') return result.total ? `${result.stock.length} references in ${result.total} units` : `Checked ${result.stock.length} gifts`;
+  if (name === 'relay_forecast') return `${result.wrapNow.length} to wrap, ${result.keepOpen.length} to keep open`;
   if (name === 'relay_solve') return `Matched ${result.matched} of ${result.total} tags`;
   if (result.receipt) return `Draft saved. Approval write: ${result.receipt.denied}`;
   return 'Staged for review';

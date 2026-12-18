@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Boxes, ChevronDown, History, House, LayoutGrid, Plus, Printer, RotateCcw, Timer, Tags } from 'lucide-react';
+import { Boxes, ChevronDown, History, House, LayoutGrid, Plus, Printer, RotateCcw, Timer, Tags, Gift } from 'lucide-react';
 import { Ribbon, Stack } from './art.jsx';
 import { Board, Complete, Item, Metrics, Receipts, Review } from './desk.jsx';
 import { Approval, Changes, DriveDialog, Modal, Print, Recovery, TagDialog, Update } from './dialogs.jsx';
 import { plan, validate } from '../plugin/match.mjs';
 import { Trial, Comparison, trialUrl } from './trial.jsx';
 import { Boundary } from './boundary.jsx';
+import { WrapAhead } from './wrap-ahead.jsx';
 import { winterHall } from '../sample/winter-hall.mjs';
 import winterTurn from '../sample/winter-replay.mjs';
 import sample from '../sample/holly-house.json';
@@ -14,13 +15,14 @@ import turn from '../sample/turn.json';
 import protectedTurn from '../entry/openshell-turn.json';
 import './style.css';
 import './responsive.css';
+import './wrap-ahead.css';
 
 const params = new URLSearchParams(location.search);
 const large = params.get('drive') === '200';
 const protectedDemo = !large && params.get('openshell') === '1';
 const replay = protectedDemo ? protectedTurn : large ? winterTurn : turn;
 const key = protectedDemo ? 'gift-relay-openshell-v1' : large ? 'gift-relay-winter-v1' : 'gift-relay-desk-v1';
-const views = { 'Matching desk': LayoutGrid, Inventory: Boxes, Activity: History };
+const views = { 'Matching desk': LayoutGrid, 'Wrap ahead':Gift, Inventory: Boxes, Activity: History };
 const desk = Object.keys(views)[0];
 function fresh() {
   const drive = large ? winterHall().drive : sample;
@@ -82,7 +84,7 @@ function Activity({ log, gifts, receipt, print }) {
 
 function App() {
   const [state, setState] = useState(stored);
-  const [view, setView] = useState(desk);
+  const [view, setView] = useState(params.get('forecast')==='1' ? 'Wrap ahead' : desk);
   const [dialog, setDialog] = useState(null);
   const [stale, setStale] = useState(false);
   const [error, setError] = useState('');
@@ -93,6 +95,13 @@ function App() {
   const update = id => setDialog({ type: 'update', id });
   const print = ids => setDialog({ type: 'print', ids });
   const receipt = record => setDialog({ type: 'receipt', record });
+  const navigate = name => {
+    const url = new URL(location.href);
+    if (name==='Wrap ahead') url.searchParams.set('forecast','1');
+    else url.searchParams.delete('forecast');
+    history.replaceState(null,'',url);
+    setView(name);
+  };
   useEffect(() => {
     const changed = e => { if (e.key === key) setStale(true); };
     window.addEventListener('storage', changed);
@@ -110,7 +119,7 @@ function App() {
     }
     setState(value);
     close();
-    setView(desk);
+    navigate(desk);
   }
   function stage(record, locks = []) {
     if (record.model && !record.delta.lost.length && !record.delta.back.length && drive.tags.every(t => t.assigned)) {
@@ -127,8 +136,9 @@ function App() {
     commit({ ...drive, tags }, { note: `${tag.id} marked ${tag.wrapped ? 'unwrapped' : 'wrapped'}`, changes: [], source: 'Manual' });
   }
   return <>
-    <Nav view={view} setView={setView} drive={drive} manage={() => setDialog({ type: 'drive' })}/>
+    <Nav view={view} setView={navigate} drive={drive} manage={() => setDialog({ type: 'drive' })}/>
     <main className="wrap">
+      {view === 'Wrap ahead' ? <WrapAhead {...{drive,gifts,large,protectedDemo,stale}} back={()=>navigate(desk)}/> : <>
       <div className="title">
         <div><h1>{view}</h1>
           {view === desk && state.sample !== false && <div className="deskLinks">
@@ -158,6 +168,7 @@ function App() {
         </div>
       </> : view === 'Inventory' ? <Inventory drive={drive} begin={update}/> :
         <Activity {...{ log, gifts, receipt, print }}/>}
+      </>}
     </main>
     {stale ? <Modal title="Drive updated in another tab">
       <button className="primary full" onClick={() => location.reload()}><RotateCcw/>Reload drive</button>
