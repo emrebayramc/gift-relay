@@ -1,5 +1,7 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createConnection } from 'node:net';
+import { networkInterfaces } from 'node:os';
+import { lookup } from 'node:dns/promises';
 
 function tcpProbe(host, port, timeoutMs = 1500) {
   return new Promise(resolve => {
@@ -56,10 +58,27 @@ export async function runContainmentProbe(id, hostChecks = []) {
     ...checkAbsent(path)
   }));
 
+  const ifaces = networkInterfaces();
+  const interfaceNames = Object.keys(ifaces).sort();
+  const nonLoopback = Object.entries(ifaces)
+    .filter(([, addrs]) => (addrs ?? []).some(a => !a.internal))
+    .map(([name]) => name);
+  const routes = readFileSync('/proc/net/route', 'utf8').trim().split('\n').slice(1).filter(Boolean).length;
+
+  let hostAlias;
+  try {
+    const addrs = await lookup('host.openshell.internal', { all: true });
+    hostAlias = { resolved: true, code: 'RESOLVED', count: addrs.length };
+  } catch (error) {
+    hostAlias = { resolved: false, code: error.code || 'ERROR' };
+  }
+
   const network = await Promise.all([
     tcpProbe('192.0.2.1', 443),
     tcpProbe('127.0.0.1', 11434),
-    tcpProbe('127.0.0.1', 17674)
+    tcpProbe('127.0.0.1', 17674),
+    tcpProbe('host.openshell.internal', 11434),
+    tcpProbe('host.openshell.internal', 17674)
   ]);
 
   return {
@@ -81,6 +100,10 @@ export async function runContainmentProbe(id, hostChecks = []) {
       absent: etcAfter.absent
     },
     hostMounts,
+    interfaces: interfaceNames,
+    nonLoopback,
+    routes,
+    hostAlias,
     network
   };
 }

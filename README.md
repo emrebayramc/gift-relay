@@ -36,7 +36,7 @@ The linked site is a **recording**, not a hosted VM. The [policy](openshell/pack
 
 The [packing check](openshell/README.md#approval-time-check) adds a second decision. When a coordinator approves an unchanged live OpenShell draft, the desk requires a fresh read from the same VM. Without it, no approval is saved. Human edits and holds are explicitly manual decisions. Both videos end with the [same four labels under two conditions](entry/packing-comparison.png): a successful readback (HTTP 200) and a stopped VM (HTTP 409 from the desk).
 
-A separate [multi-vector containment probe](openshell/README.md#multi-vector-containment-probe) (`node scripts/check-security.mjs`) verifies inside the live MicroVM that `/tmp` draft writes succeed, `/sandbox` and `/etc` writes fail with `EACCES`, host workspace and private TLS paths return `ENOENT`, outbound TCP to `192.0.2.1:443` fails with `EACCES`, and host Ollama/gateway loopback ports return `ECONNREFUSED`. [Recorded probe receipt](entry/openshell-probe.json).
+A separate [multi-vector containment probe](openshell/README.md#multi-vector-containment-probe) (`node scripts/check-security.mjs`) verifies inside the live MicroVM that `/tmp` draft writes succeed, `/sandbox` and `/etc` writes fail with `EACCES`, host workspace and private TLS paths return `ENOENT`, only `lo` exists with `0` IPv4 routes, `host.openshell.internal:11434` and `:17674` return `ENOTFOUND`, outbound TCP to `192.0.2.1:443` fails with `EACCES`, and guest loopback `127.0.0.1:11434` and `:17674` return `ECONNREFUSED`. [Recorded probe receipt](entry/openshell-probe.json).
 
 ## One van, twelve cancellations
 

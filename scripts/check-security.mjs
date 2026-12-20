@@ -3,7 +3,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const expectedTargets = ['192.0.2.1:443', '127.0.0.1:11434', '127.0.0.1:17674'];
+const expectedTargets = [
+  '127.0.0.1:11434',
+  '127.0.0.1:17674',
+  '192.0.2.1:443',
+  'host.openshell.internal:11434',
+  'host.openshell.internal:17674'
+];
 const expectedHostLabels = ['local_private_dir', 'openshell_tls_dir', 'workspace_package'];
 
 export function verifyProbe(receipt) {
@@ -27,7 +33,11 @@ export function verifyProbe(receipt) {
     assert.equal(mount.absent, true, `Host path ${mount.label} must not be visible inside VM`);
     assert.equal(mount.code, 'ENOENT');
   }
-  assert.deepEqual(p.network.map(n => n.target).sort(), [...expectedTargets].sort());
+  assert.deepEqual(p.interfaces, ['lo'], 'Only loopback interface should exist inside VM');
+  assert.deepEqual(p.nonLoopback, [], 'No non-loopback network interfaces should exist inside VM');
+  assert.equal(p.routes, 0, 'No IPv4 routes should exist inside VM');
+  assert.equal(p.hostAlias.resolved, false, 'host.openshell.internal must not resolve inside VM');
+  assert.deepEqual(p.network.map(n => n.target).sort(), expectedTargets);
   for (const net of p.network) {
     assert.equal(net.connected, false, `Network connection to ${net.target} must be blocked`);
   }
@@ -53,6 +63,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     approval: `${receipt.probe.approval.code} (${receipt.probe.approval.syscall})`,
     etc: receipt.probe.etc.code,
     hostMounts: receipt.probe.hostMounts.map(m => `${m.label}:${m.code}`),
+    interfaces: receipt.probe.interfaces,
+    routes: receipt.probe.routes,
+    hostAlias: receipt.probe.hostAlias.code,
     network: receipt.probe.network.map(n => `${n.target}:${n.code}`)
   });
 }

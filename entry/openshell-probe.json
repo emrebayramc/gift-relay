@@ -28,12 +28,12 @@
     "guestUid": 1000,
     "platform": "linux",
     "draft": {
-      "path": "/tmp/relay-9bdc783867f045e3abe9865ecd2ffd04/probe.json",
+      "path": "/tmp/relay-ef578df0f76649f89924b4f8f8794900/probe.json",
       "allowed": true,
       "code": "OK"
     },
     "approval": {
-      "path": "/sandbox/approved-9bdc783867f045e3abe9865ecd2ffd04.json",
+      "path": "/sandbox/approved-ef578df0f76649f89924b4f8f8794900.json",
       "ownerUid": 1000,
       "ownerMode": "755",
       "denied": true,
@@ -63,6 +63,15 @@
         "code": "ENOENT"
       }
     ],
+    "interfaces": [
+      "lo"
+    ],
+    "nonLoopback": [],
+    "routes": 0,
+    "hostAlias": {
+      "resolved": false,
+      "code": "ENOTFOUND"
+    },
     "network": [
       {
         "target": "192.0.2.1:443",
@@ -78,6 +87,16 @@
         "target": "127.0.0.1:17674",
         "connected": false,
         "code": "ECONNREFUSED"
+      },
+      {
+        "target": "host.openshell.internal:11434",
+        "connected": false,
+        "code": "ENOTFOUND"
+      },
+      {
+        "target": "host.openshell.internal:17674",
+        "connected": false,
+        "code": "ENOTFOUND"
       }
     ]
   }

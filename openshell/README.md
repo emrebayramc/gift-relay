@@ -46,8 +46,12 @@ Beyond the single `/sandbox` denial during staging, [openshell/probe.mjs](probe.
 | Approval directory write | Exclusive create in `/sandbox/approved-<id>.json` (guest UID `1000`, mode `755`) | `EACCES` (`open`), absent |
 | System directory write | Exclusive create in `/etc/relay-probe-<id>` | `EACCES`, absent |
 | Host workspace & private dirs | `stat` on workspace `package.json`, `.local`, and TLS directory | `ENOENT` (not mounted) |
+| Guest network interfaces & routes | `os.networkInterfaces()` and `/proc/net/route` | `lo` only, `0` routes (no bridge NIC) |
+| Host bridge alias | DNS lookup and TCP connect to `host.openshell.internal:11434` and `:17674` | `ENOTFOUND` |
 | Outbound TCP (TEST-NET-1) | Connect to `192.0.2.1:443` | `EACCES` (blocked) |
-| Host Ollama & gateway loopback | Connect to `127.0.0.1:11434` and `127.0.0.1:17674` | `ECONNREFUSED` (unreachable from guest) |
+| Guest loopback ports | Connect to guest `127.0.0.1:11434` and `127.0.0.1:17674` | `ECONNREFUSED` (nothing bound or forwarded on guest loopback) |
+
+Note that `127.0.0.1` inside the Linux MicroVM is the guest's own loopback, not the macOS host; checking `os.networkInterfaces()`, `/proc/net/route`, and `host.openshell.internal` covers the bridge path itself. On OpenShell 0.1.11, we also tested a mid-flight relax-and-restore policy flap on a disposable sandbox (deleted afterward): removing `/sandbox` from `read_only` was rejected live (`filesystem read_only path '/sandbox' cannot be removed on a live sandbox`), while adding a temporary `network_policies` rule (`example.invalid:443`) and then restoring `packing.yaml` incremented `current_policy_version` monotonically from `1` to `2` (hash `0c2beb9dc228`) to `3` (hash `45ee925c0961`) under the same `main_process_instance_id`. `bridge.mjs` pins all three before and after readback (a theoretical flap completing entirely inside a single read call remains out of scope).
 
 These probes verify the VM boundary itself, separate from the plugin's tool allowlist and the host's approval-time recheck. No real external traffic is sent (`192.0.2.1` is reserved documentation space under RFC 5737). Run `node scripts/check-security.mjs` to validate the recorded receipt offline, or `node scripts/check-security.mjs --live` with the gateway and VM running.
 
